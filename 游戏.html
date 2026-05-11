@@ -1,0 +1,4143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>捕鱼挂机增强版</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --gold: #ffd166;
+  --cyan: #4cc9f0;
+  --green: #7bd88f;
+  --blue: #74a7ff;
+  --purple: #d486ff;
+  --orange: #ffad42;
+  --pink: #ff5d8f;
+  --ink: #e7f6ff;
+  --muted: #9fc3d5;
+  --deep: #041421;
+  --surface: rgba(8, 28, 48, 0.9);
+  --surface-2: rgba(14, 45, 71, 0.86);
+  --panel: rgba(7, 25, 43, 0.88);
+  --panel-2: rgba(12, 41, 67, 0.9);
+  --line: rgba(139, 221, 255, 0.24);
+  --line-strong: rgba(255, 209, 102, 0.36);
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+}
+body {
+  min-height: 100vh;
+  position: relative;
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  color: var(--ink);
+  background:
+    linear-gradient(120deg, rgba(255, 209, 102, 0.08), transparent 26%),
+    linear-gradient(240deg, rgba(123, 216, 143, 0.07), transparent 30%),
+    linear-gradient(180deg, #071927 0%, #0b344d 42%, #0b5568 74%, #06283c 100%);
+  padding: 18px;
+  overflow-x: hidden;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(110deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 42px),
+    linear-gradient(180deg, rgba(255,255,255,0.05), transparent 36%, rgba(2, 10, 18, 0.22));
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+button {
+  font-family: inherit;
+  border: 0;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid rgba(255, 209, 102, 0.9);
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+.app {
+  width: min(1160px, 100%);
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+.topbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)),
+    rgba(3, 15, 28, 0.5);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+  backdrop-filter: blur(10px);
+}
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.overview-panel {
+  background:
+    linear-gradient(160deg, rgba(7, 26, 47, 0.94), rgba(7, 34, 58, 0.88)),
+    radial-gradient(circle at top right, rgba(255, 209, 102, 0.1), transparent 36%);
+}
+.resource-rail {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.resource-chip,
+.stage-card,
+.effect-card,
+.signal-item,
+.system-metric {
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background:
+    linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.015)),
+    rgba(0, 0, 0, 0.18);
+}
+.resource-chip {
+  padding: 9px 10px;
+  min-height: 70px;
+}
+.resource-chip .label,
+.stage-card .step,
+.effect-card .label,
+.system-metric .label {
+  color: #87adbf;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.resource-chip .value,
+.effect-card .value {
+  display: block;
+  margin-top: 6px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 900;
+}
+.resource-chip .meta,
+.effect-card .meta {
+  display: block;
+  margin-top: 3px;
+  color: #a3c3d3;
+  font-size: 11px;
+}
+.stage-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.stage-card {
+  padding: 10px;
+  min-height: 228px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.stage-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(76, 201, 240, 0.55), transparent);
+  opacity: 0.4;
+}
+.stage-card.current {
+  border-color: rgba(255, 209, 102, 0.58);
+  box-shadow: 0 14px 30px rgba(255, 209, 102, 0.1);
+  transform: translateY(-1px);
+}
+.stage-card.current::before {
+  background: linear-gradient(90deg, var(--gold), var(--cyan));
+  opacity: 1;
+}
+.stage-card.done {
+  border-color: rgba(123, 216, 143, 0.36);
+}
+.stage-card.locked {
+  opacity: 0.52;
+}
+.stage-card .name {
+  font-size: 14px;
+}
+.stage-card .metric {
+  color: #f4fbff;
+  font-size: 17px;
+  font-weight: 900;
+}
+.stage-card .hint {
+  color: #8eb2c4;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.stage-card .guide-line {
+  color: #d7ebf6;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.stage-card .guide-line b {
+  color: #ffd166;
+  font-size: 10px;
+}
+.stage-card .guide-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #a9c6d6;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.effect-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.effect-card {
+  padding: 10px;
+  min-height: 88px;
+}
+.signal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.signal-item {
+  padding: 10px;
+}
+.signal-item strong {
+  display: block;
+  color: #fff;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.guide-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.guide-pill {
+  padding: 4px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 209, 102, 0.2);
+  background: rgba(255, 209, 102, 0.08);
+  color: #f3fbff;
+  font-size: 11px;
+}
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #c5e0ee;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.system-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.system-metric {
+  padding: 8px;
+}
+.system-metric b {
+  display: block;
+  margin-top: 4px;
+  color: #fff;
+  font-size: 15px;
+}
+.inline-progress {
+  margin-top: 8px;
+}
+.title {
+  text-align: center;
+}
+.title h1 {
+  font-size: clamp(24px, 5vw, 38px);
+  color: var(--gold);
+  letter-spacing: 0;
+  text-shadow: 0 0 20px rgba(255, 209, 102, 0.35), 0 2px 0 rgba(0,0,0,0.35);
+}
+.gold-pill,
+.prestige-pill {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  border-radius: 999px;
+  background:
+    linear-gradient(135deg, rgba(255, 209, 102, 0.12), rgba(255,255,255,0.03)),
+    rgba(1, 9, 18, 0.62);
+  color: var(--gold);
+  font-weight: 800;
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.08);
+}
+.prestige-pill {
+  justify-self: end;
+  color: #ffd9ff;
+  border-color: rgba(212, 134, 255, 0.38);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.1fr) minmax(280px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.panel {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(155deg, rgba(255,255,255,0.07), rgba(255,255,255,0.015) 40%, rgba(76,201,240,0.045)),
+    var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.36), transparent);
+}
+.panel + .panel { margin-top: 14px; }
+.panel h2 {
+  font-size: 16px;
+  color: #d7f5ff;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.small {
+  color: #86aabe;
+  font-size: 12px;
+  font-weight: 500;
+}
+.fishing-area {
+  min-height: 286px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(76, 201, 240, 0.34);
+  background:
+    linear-gradient(180deg, rgba(23, 111, 151, 0.82), rgba(7, 48, 78, 0.92) 58%, rgba(4, 28, 49, 0.96)),
+    radial-gradient(circle at 50% 120%, rgba(255, 209, 102, 0.18), transparent 44%);
+  padding: 18px;
+  text-align: center;
+  box-shadow: inset 0 -26px 42px rgba(1, 8, 16, 0.38), 0 20px 44px rgba(0,0,0,0.24);
+}
+.fishing-area::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(100deg, transparent 0 36px, rgba(255, 255, 255, 0.035) 38px 41px),
+    radial-gradient(circle at 26% 78%, rgba(123, 216, 143, 0.09), transparent 28%);
+  pointer-events: none;
+}
+.fishing-area::after {
+  content: "";
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: -28px;
+  height: 72px;
+  background:
+    radial-gradient(ellipse at 18% 50%, rgba(255, 209, 102, 0.24), transparent 34%),
+    radial-gradient(ellipse at 54% 42%, rgba(123, 216, 143, 0.18), transparent 30%),
+    linear-gradient(180deg, transparent, rgba(4, 16, 26, 0.82));
+  pointer-events: none;
+}
+.swim-fish {
+  position: absolute;
+  left: -70px;
+  opacity: 0.16;
+  filter: drop-shadow(0 0 8px rgba(255,255,255,0.18));
+  animation: swimAcross linear infinite;
+  pointer-events: none;
+}
+.swim-fish:nth-child(1) { top: 18%; font-size: 24px; animation-duration: 16s; }
+.swim-fish:nth-child(2) { top: 38%; font-size: 18px; animation-duration: 22s; animation-delay: -6s; }
+.swim-fish:nth-child(3) { top: 58%; font-size: 30px; animation-duration: 19s; animation-delay: -11s; }
+.swim-fish:nth-child(4) { top: 76%; font-size: 20px; animation-duration: 27s; animation-delay: -15s; }
+@keyframes swimAcross {
+  from { transform: translateX(-70px) scaleX(1); }
+  49% { transform: translateX(54vw) scaleX(1); }
+  50% { transform: translateX(54vw) scaleX(-1); }
+  to { transform: translateX(-70px) scaleX(-1); }
+}
+.stage-content {
+  position: relative;
+  z-index: 2;
+}
+.depth {
+  color: #a9e8ff;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.rod-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  color: #daf9ff;
+  background: rgba(1, 12, 24, 0.45);
+  border: 1px solid rgba(255,255,255,0.12);
+  margin-bottom: 14px;
+}
+.rod-skill {
+  margin: -6px 0 10px;
+  color: #cdefff;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rod-skill b {
+  color: #ffd166;
+}
+.upgrade-item .rod-skill {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+.catch-btn {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  color: #06111f;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: 0;
+  background: radial-gradient(circle at 35% 28%, #fff8ca, #ffd166 46%, #d98c1d 100%);
+  border: 4px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 30px rgba(255, 209, 102, 0.28), inset 0 -8px 18px rgba(126, 71, 7, 0.22);
+  transition: transform 0.08s ease, filter 0.08s ease;
+}
+.catch-btn:hover { transform: translateY(-1px) scale(1.04); }
+.catch-btn:active { transform: scale(0.94); }
+.catch-btn.cooldown {
+  filter: grayscale(0.7) brightness(0.72);
+}
+.cd-text {
+  min-height: 18px;
+  margin-top: 8px;
+  color: #9dc3d8;
+  font-size: 12px;
+}
+.combo-display {
+  min-height: 28px;
+  margin-top: 8px;
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: 900;
+  text-shadow: 0 0 12px rgba(255, 209, 102, 0.3);
+}
+.combo-display.fire {
+  color: #ff8442;
+  text-shadow: 0 0 16px rgba(255, 89, 0, 0.65);
+  animation: pulseFire 0.8s infinite alternate;
+}
+.combo-display.ultra {
+  color: #ff5dff;
+  text-shadow: 0 0 18px rgba(255, 93, 255, 0.85), 0 0 30px rgba(255, 209, 102, 0.4);
+  animation: comboShake 0.32s infinite;
+}
+@keyframes pulseFire {
+  from { transform: scale(1); }
+  to { transform: scale(1.05); }
+}
+@keyframes comboShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+.last-catch {
+  min-height: 40px;
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #ecfbff;
+}
+.last-catch.pop { animation: fadeUp 1.35s ease-out; }
+@keyframes fadeUp {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0.36; transform: translateY(-18px); }
+}
+.fish-icon { font-size: 28px; }
+.fish-name { font-weight: 900; }
+.fish-value { color: var(--gold); font-weight: 800; }
+.rarity-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-weight: 900;
+}
+.rarity-common { background: #334c61; color: #c4d5e0; }
+.rarity-uncommon { background: #165236; color: #85f0a3; }
+.rarity-rare { background: #183f85; color: #9ec1ff; }
+.rarity-epic { background: #552277; color: #df9dff; }
+.rarity-legendary { background: #6e4505; color: #ffd166; }
+.rarity-mythic { background: linear-gradient(135deg, #ff2e63, #ff9f1c); color: #fff; }
+.rarity-ancient { background: linear-gradient(135deg, #0f766e, #a7f3d0); color: #042f2e; }
+.rarity-celestial { background: linear-gradient(135deg, #312e81, #a5b4fc); color: #fff; }
+.rarity-cosmic { background: linear-gradient(135deg, #111827, #f0abfc, #facc15); color: #fff; }
+.auto-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+}
+.toggle {
+  width: 52px;
+  height: 28px;
+  border-radius: 999px;
+  background: #33495a;
+  padding: 3px;
+}
+.toggle::after {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #d7e8ef;
+  transition: transform 0.16s ease;
+}
+.toggle.active {
+  background: #18a35e;
+}
+.toggle.active::after {
+  transform: translateX(24px);
+}
+.auto-row.locked {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.stats-grid,
+.bonus-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.stat,
+.bonus {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.065), rgba(255,255,255,0.015)),
+    rgba(0,0,0,0.18);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 9px 8px;
+  text-align: center;
+}
+.stat b,
+.bonus b {
+  display: block;
+  color: #fff;
+  margin-top: 3px;
+  font-size: 15px;
+}
+.bonus-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.upgrade-list,
+.market-list,
+.achievement-list,
+.goal-list,
+.action-plan-list,
+.system-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.upgrade-item,
+.market-item,
+.achievement-item,
+.inv-item,
+.bait-item,
+.goal-item,
+.system-item {
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.09);
+  background: rgba(0,0,0,0.2);
+}
+.upgrade-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+}
+.upgrade-item.equipped {
+  border-color: rgba(255, 209, 102, 0.75);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.12);
+}
+.name {
+  font-weight: 900;
+  color: #fff;
+}
+.desc {
+  color: #88a9bb;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.primary-btn,
+.ghost-btn,
+.buy-btn,
+.prestige-btn {
+  min-height: 32px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  color: #07111d;
+  background: var(--gold);
+  font-weight: 900;
+  white-space: nowrap;
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+.primary-btn:hover,
+.ghost-btn:hover,
+.buy-btn:hover,
+.prestige-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.ghost-btn {
+  background: rgba(255,255,255,0.1);
+  color: #dff6ff;
+  border: 1px solid rgba(255,255,255,0.13);
+}
+.buy-btn {
+  color: #052313;
+  background: #7bd88f;
+}
+.sell-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sell-row button { flex: 1; }
+.inventory {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.discovery-summary {
+  grid-column: 1 / -1;
+  padding: 9px 10px;
+  border: 1px solid rgba(123, 216, 143, 0.22);
+  background: rgba(123, 216, 143, 0.08);
+  font-size: 12px;
+}
+.discovery-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.discovery-main strong {
+  color: var(--gold);
+}
+.discovery-unseen {
+  margin-top: 4px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.inv-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 8px;
+  font-size: 13px;
+}
+.count {
+  color: var(--gold);
+  font-weight: 900;
+}
+.bait-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.bait-item {
+  padding: 9px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+}
+.bait-item.active {
+  border-color: rgba(255, 209, 102, 0.86);
+  background: rgba(255, 209, 102, 0.1);
+}
+.bait-item.empty {
+  opacity: 0.58;
+}
+.bait-icon { font-size: 24px; }
+.bait-count {
+  color: var(--gold);
+  font-weight: 900;
+}
+.bait-shop {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 9px;
+}
+.market-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 8px;
+  font-size: 13px;
+}
+.trend-up { color: #7bd88f; }
+.trend-down { color: #ff7a7a; }
+.market-price {
+  color: var(--gold);
+  font-weight: 900;
+}
+.achievement-list {
+  max-height: 330px;
+  overflow-y: auto;
+}
+.goal-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+.market-list {
+  max-height: 330px;
+  overflow-y: auto;
+}
+.achievement-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  padding: 8px;
+  align-items: center;
+  opacity: 0.62;
+}
+.achievement-item.done {
+  opacity: 1;
+  border-color: rgba(255, 209, 102, 0.42);
+  background: rgba(255, 209, 102, 0.08);
+}
+.goal-item {
+  padding: 9px;
+}
+.action-plan-item {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(87, 205, 255, 0.22);
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgba(87, 205, 255, 0.13), rgba(255, 209, 102, 0.07)),
+    rgba(2, 12, 22, 0.18);
+}
+.action-plan-item.primary {
+  border-color: rgba(255, 209, 102, 0.48);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.1), 0 12px 24px rgba(255, 209, 102, 0.08);
+}
+.action-plan-item.primary::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--gold), var(--cyan));
+}
+.action-plan-top,
+.action-plan-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.action-plan-tag {
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.action-plan-meta {
+  color: #a8c1cf;
+  font-size: 11px;
+  margin-top: 6px;
+}
+.system-item {
+  padding: 10px;
+}
+.system-item.locked {
+  opacity: 0.56;
+}
+.goal-item.done {
+  border-color: rgba(123, 216, 143, 0.46);
+  background: rgba(123, 216, 143, 0.08);
+}
+.system-head,
+.goal-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.system-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.system-actions button {
+  flex: 1;
+  min-width: 126px;
+}
+.system-actions .desc {
+  flex: 1 0 100%;
+}
+.essence-line {
+  color: #a8c1cf;
+  font-size: 12px;
+  line-height: 1.55;
+  margin-bottom: 9px;
+}
+.goal-bar {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.1);
+  margin-top: 7px;
+}
+.goal-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan), var(--green), var(--gold));
+  box-shadow: 0 0 12px rgba(76, 201, 240, 0.28);
+}
+.prestige-btn {
+  width: 100%;
+  min-height: 42px;
+  color: #fff;
+  background: linear-gradient(135deg, #7b2cff, #ff5d8f);
+  box-shadow: 0 0 24px rgba(212, 134, 255, 0.18);
+}
+.prestige-note {
+  color: #a8c1cf;
+  font-size: 12px;
+  line-height: 1.55;
+  margin-top: 9px;
+}
+.footer {
+  text-align: center;
+  color: #7697aa;
+  font-size: 12px;
+  margin: 16px 0 4px;
+}
+.screen-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 300;
+  animation: flashOut 0.65s ease-out forwards;
+}
+@keyframes flashOut {
+  from { opacity: 0.65; }
+  to { opacity: 0; }
+}
+.gold-pop {
+  position: fixed;
+  z-index: 310;
+  color: var(--gold);
+  font-size: 22px;
+  font-weight: 900;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.55);
+  pointer-events: none;
+  animation: goldFloat 1.25s ease-out forwards;
+}
+@keyframes goldFloat {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-76px) scale(1.16); }
+}
+.toast {
+  position: fixed;
+  z-index: 320;
+  top: 18px;
+  left: 50%;
+  width: min(420px, calc(100vw - 28px));
+  transform: translateX(-50%);
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 209, 102, 0.48);
+  background: rgba(4, 19, 33, 0.94);
+  color: #fff8d0;
+  text-align: center;
+  box-shadow: 0 18px 36px rgba(0,0,0,0.34);
+  animation: toastIn 0.2s ease-out, toastOut 0.25s ease-in 2.65s forwards;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, -14px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes toastOut {
+  to { opacity: 0; transform: translate(-50%, -10px); }
+}
+.offline-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 290;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.68);
+  padding: 20px;
+}
+.offline-popup.hidden { display: none; }
+.offline-card {
+  width: min(390px, 100%);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 209, 102, 0.6);
+  background: linear-gradient(135deg, #0b2a45, #071424);
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 24px 54px rgba(0,0,0,0.4);
+}
+.offline-card h2 {
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.offline-card .earnings {
+  color: var(--gold);
+  font-size: 30px;
+  font-weight: 900;
+  margin: 10px 0;
+}
+.fish-list {
+  max-height: 140px;
+  overflow-y: auto;
+  text-align: left;
+  color: #b7d5e4;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+.upgrade-item,
+.market-item,
+.achievement-item,
+.inv-item,
+.bait-item,
+.goal-item,
+.system-item,
+.action-plan-item {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.045);
+}
+.upgrade-item:hover,
+.bait-item:hover,
+.goal-item:hover,
+.system-item:hover,
+.action-plan-item:hover {
+  border-color: rgba(139, 221, 255, 0.3);
+}
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255,255,255,0.05);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(76, 201, 240, 0.5), rgba(255, 209, 102, 0.42));
+  border-radius: 999px;
+}
+@media (max-width: 980px) {
+  .overview-grid { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr 1fr; }
+  .resource-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stage-map { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .center-col { grid-column: 1 / -1; grid-row: 1; }
+}
+@media (max-width: 680px) {
+  body { padding: 10px; }
+  .topbar {
+    grid-template-columns: 1fr;
+    text-align: center;
+    border-radius: 14px;
+  }
+  .gold-pill,
+  .prestige-pill {
+    justify-self: center;
+  }
+  .resource-rail,
+  .stage-map,
+  .effect-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .layout { grid-template-columns: 1fr; }
+  .stats-grid,
+  .bonus-grid,
+  .inventory,
+  .bait-grid,
+  .bait-shop {
+    grid-template-columns: 1fr;
+  }
+  .stage-card {
+    min-height: 188px;
+  }
+  .upgrade-item { grid-template-columns: 1fr; }
+  .catch-btn { width: 96px; height: 96px; font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+  .swim-fish {
+    display: none;
+  }
+}
+/* ===== Left-column Tabs ===== */
+.left-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015)),
+    rgba(0,0,0,0.24);
+  padding: 4px;
+}
+.left-tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  border-radius: 8px;
+  background: transparent;
+  color: #7a9fb5;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 0.18s, color 0.18s, transform 0.18s;
+}
+.left-tab-btn:hover { background: rgba(255,255,255,0.06); color: #c5e3f0; transform: translateY(-1px); }
+.left-tab-btn.active {
+  background: linear-gradient(135deg, rgba(255,209,102,0.18), rgba(76,201,240,0.08));
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(255,209,102,0.28);
+}
+.left-tab-btn.locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+/* ===== Collapsible Overview ===== */
+.overview-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(135deg, rgba(76,201,240,0.1), rgba(255,209,102,0.055)),
+    var(--panel);
+  color: #86aabe;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.overview-toggle:hover { background: rgba(255,255,255,0.06); color: #c5e3f0; }
+.overview-toggle .arrow {
+  display: inline-block;
+  transition: transform 0.25s ease;
+  font-size: 11px;
+}
+.overview-toggle.expanded .arrow { transform: rotate(180deg); }
+.overview-grid {
+  transition: max-height 0.35s ease, opacity 0.25s ease, margin 0.25s ease;
+  overflow: hidden;
+}
+.overview-grid.collapsed {
+  max-height: 0;
+  opacity: 0;
+  margin-bottom: 0;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="gold-pill">金币 <span id="goldDisplay">0</span></div>
+    <div class="title"><h1>捕鱼挂机增强版</h1><div class="small">深海、连击、鱼市、转生与远航</div></div>
+    <div class="prestige-pill">转生 <span id="prestigeDisplay">Lv.0</span></div>
+  </header>
+
+  <button class="overview-toggle" id="overviewToggle" onclick="toggleOverview()">
+    <span>阶段总览与派生加成</span>
+    <span class="arrow">▼</span>
+  </button>
+  <section class="overview-grid collapsed" id="overviewGrid">
+    <div class="panel overview-panel">
+      <h2>阶段总览 <span class="small" id="stageOverviewText">普通轮次</span></h2>
+      <div class="resource-rail" id="resourceRail"></div>
+      <div class="stage-map" id="stageMap"></div>
+    </div>
+    <div class="panel overview-panel">
+      <h2>派生加成 <span class="small" id="effectSummaryText">统一结算</span></h2>
+      <div class="effect-grid" id="effectGrid"></div>
+      <div class="signal-list" id="signalList"></div>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="left-col">
+      <nav class="left-tabs" id="leftTabs">
+        <button class="left-tab-btn active" data-tab="equip" onclick="switchLeftTab('equip')">装备</button>
+        <button class="left-tab-btn locked" data-tab="stellar" onclick="switchLeftTab('stellar')">星海</button>
+        <button class="left-tab-btn locked" data-tab="abyss" onclick="switchLeftTab('abyss')">深渊</button>
+      </nav>
+
+      <div class="tab-pane active" data-tab="equip">
+        <div class="panel">
+          <h2>数据 <span class="small">当前状态</span></h2>
+          <div class="stats-grid">
+            <div class="stat">捕获<b id="totalCatches">0</b></div>
+            <div class="stat">速度<b id="catchSpeed">0s/条</b></div>
+            <div class="stat">稀有<b id="rareChance">+0%</b></div>
+            <div class="stat">阶段<b id="tierDisplay">1</b></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>鱼竿升级</h2>
+          <div class="upgrade-list" id="upgradeList"></div>
+        </div>
+        <div class="panel">
+          <h2>转生 <span class="small" id="prestigeBonusText">无加成</span></h2>
+          <button class="prestige-btn" id="prestigeBtn" onclick="doPrestige()">转生</button>
+          <div class="bonus-grid" style="margin-top:9px">
+            <div class="bonus">速度<b id="speedBonus">+0%</b></div>
+            <div class="bonus">稀有<b id="prestigeRareBonus">+0%</b></div>
+            <div class="bonus">售价<b id="sellBonus">+0%</b></div>
+          </div>
+          <div class="prestige-note">拥有钻石竿后解锁。转生会重置金币、鱼竿、鱼获、鱼饵与普通统计，保留转生等级并获得永久加成。</div>
+          <div class="prestige-note" id="prestigeGainNote">购买钻石竿后可转生。</div>
+        </div>
+      </div>
+
+      <div class="tab-pane" data-tab="stellar">
+        <div class="panel">
+          <h2>增量玩法 <span class="small" id="systemStageText">转生后解锁</span></h2>
+          <div class="essence-line" id="essenceText">潮汐精华 0</div>
+          <div class="system-list" id="progressionList"></div>
+        </div>
+        <div class="panel">
+          <h2>自动化 <span class="small" id="automationStageText">未解锁</span></h2>
+          <div class="system-list" id="automationList"></div>
+        </div>
+        <div class="panel">
+          <h2>星核 <span class="small" id="stellarStageText">星图 Lv.3 解锁</span></h2>
+          <div class="essence-line" id="stellarText">星尘 0</div>
+          <div class="system-list" id="stellarList"></div>
+        </div>
+        <div class="panel">
+          <h2>阶段玩法 <span class="small" id="stagePlayText">选择流派</span></h2>
+          <div class="system-list" id="stagePlayList"></div>
+        </div>
+        <div class="panel">
+          <h2>星海远征 <span class="small" id="starSeaStageText">星核 Lv.3 解锁</span></h2>
+          <div class="essence-line" id="starSeaText">航迹 0</div>
+          <div class="system-list" id="starSeaList"></div>
+        </div>
+      </div>
+
+      <div class="tab-pane" data-tab="abyss">
+        <div class="panel">
+          <h2>虚空海沟 <span class="small" id="voidStageText">航迹门槛解锁</span></h2>
+          <div class="essence-line" id="voidText">虚空珍珠 0</div>
+          <div class="system-list" id="voidList"></div>
+        </div>
+        <div class="panel">
+          <h2>纪元渔场 <span class="small" id="epochStageText">虚空门槛解锁</span></h2>
+          <div class="essence-line" id="epochText">纪元琥珀 0</div>
+          <div class="system-list" id="epochList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="center-col">
+      <div class="fishing-area">
+        <span class="swim-fish">🐟</span>
+        <span class="swim-fish">🐠</span>
+        <span class="swim-fish">🐡</span>
+        <span class="swim-fish">🦈</span>
+        <div class="stage-content">
+          <div class="depth" id="depthDisplay">浅水区</div>
+          <div class="rod-status">当前鱼竿 <b id="rodDisplay">竹竿</b></div>
+          <div class="rod-skill" id="rodSkillDisplay">技能：暂无</div>
+          <div><button class="catch-btn" id="catchBtn" onclick="manualCatch()" aria-label="钓鱼">钓</button></div>
+          <div class="cd-text" id="cooldownText">点击开始钓鱼</div>
+          <div class="combo-display" id="comboDisplay" role="status" aria-live="polite" aria-atomic="true"></div>
+          <div class="last-catch" id="lastCatch" role="status" aria-live="polite" aria-atomic="true">等待第一条鱼上钩</div>
+          <div class="auto-row" id="autoRow">
+            <span class="small" id="unlockHint">碳素竿解锁自动钓鱼</span>
+            <button class="toggle" id="autoToggle" onclick="toggleAuto()" aria-label="自动钓鱼"></button>
+            <span>自动钓鱼</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>鱼饵 <span class="small">手动捕获消耗</span></h2>
+        <div class="bait-grid" id="baitGrid"></div>
+        <div class="bait-shop" id="baitShop"></div>
+      </div>
+
+      <div class="panel">
+        <h2>鱼获库存</h2>
+        <div class="sell-row">
+          <button class="primary-btn" id="sellAllBtn" onclick="sellAll()">按鱼市价格出售全部</button>
+          <button class="ghost-btn" onclick="saveGame()">保存</button>
+        </div>
+        <div class="inventory" id="inventory"></div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel">
+        <h2>作战路线 <span class="small" id="actionPlanStage">当前阶段</span></h2>
+        <div class="action-plan-list" id="actionPlanList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>鱼市 <span class="small" id="marketTimer">90s</span></h2>
+        <div class="market-list" id="marketList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>远航目标 <span class="small" id="voyageProgress">0/0</span></h2>
+        <div class="goal-list" id="voyageGoalList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>潮汐挑战 <span class="small" id="challengeProgress">0/5</span></h2>
+        <div class="system-list" id="challengeList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>成就 <span class="small" id="achievementProgress">0/22</span></h2>
+        <div class="achievement-list" id="achievementList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">关闭页面后继续挂机，下次打开自动结算离线收益。存档键：fish_v2。</div>
+</div>
+
+<div class="offline-popup hidden" id="offlinePopup">
+  <div class="offline-card">
+    <h2>离线收益</h2>
+    <div class="small" id="offlineTime"></div>
+    <div class="earnings" id="offlineGold" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div class="fish-list" id="offlineFishList" role="status" aria-live="polite" aria-atomic="true"></div>
+    <button class="primary-btn" onclick="closeOfflinePopup()">收下</button>
+  </div>
+</div>
+
+<script>
+const SAVE_KEY = "fish_v2";
+const OLD_SAVE_KEY = "fishing_idle_save";
+const MARKET_REFRESH_MS = 90000;
+const COMBO_RESET_MS = 4000;
+const OFFLINE_BASE_HOURS = 72;
+const OFFLINE_PRESTIGE_HOUR_BONUS = 4;
+const FUTURE_ROD_COUNT = 4;
+const PRESTIGE_CAP = 50;
+const FLEET_UNLOCK_LEVEL = 1;
+const RESEARCH_UNLOCK_LEVEL = 5;
+const ASCENSION_UNLOCK_LEVEL = PRESTIGE_CAP;
+const AUTO_SELL_UNLOCK_LEVEL = 2;
+const AUTO_ROD_UNLOCK_LEVEL = 5;
+const AUTO_PRESTIGE_UNLOCK_LEVEL = 10;
+const AUTOMATION_TICK_MS = 5000;
+const AUTO_CATCH_MAX_BATCH = 20;
+const DISCOVERY_UNSEEN_BIAS = 0.25;
+const CHALLENGE_UNLOCK_LEVEL = 15;
+const STELLAR_UNLOCK_LEVEL = 3;
+const STAR_SEA_UNLOCK_LEVEL = 3;
+const VOID_TRACE_UNLOCK = 160;
+const VOID_ROUTE_UNLOCK_COUNT = 2;
+const EPOCH_PEARL_UNLOCK = 8;
+const EPOCH_DEPTH_UNLOCK = 3;
+const ENDLESS_ROD_NAMES = ["潮汐纪元", "深渊纪元", "星海纪元", "虚空纪元", "永恒纪元"];
+
+const RESEARCH_TYPES = [
+  { id: "sonar", name: "声纳研究", unlock: RESEARCH_UNLOCK_LEVEL, desc: "提高稀有鱼权重", baseCost: 8 },
+  { id: "logistics", name: "后勤研究", unlock: RESEARCH_UNLOCK_LEVEL, desc: "提高速度并延长离线结算", baseCost: 10 },
+  { id: "market", name: "商会研究", unlock: RESEARCH_UNLOCK_LEVEL, desc: "提高鱼市售价", baseCost: 12 }
+];
+
+const INCREMENTAL_GROWTH_BALANCE = {
+  fleet: { speed: 0.03, sell: 0.05 },
+  research: {
+    sonar: { rare: 0.06 },
+    logistics: { speed: 0.05, offlineHours: 16 },
+    market: { sell: 0.08 }
+  },
+  ascension: { speed: 0.12, rare: 0.18, sell: 0.25, offlineHours: 72 }
+};
+
+const STELLAR_UPGRADES = [
+  { id: "gravity", name: "引力核心", desc: "速度 +4%，离线 +12小时", baseCost: 3 },
+  { id: "nebula", name: "星云透镜", desc: "稀有 +8%", baseCost: 4 },
+  { id: "archive", name: "星海档案", desc: "售价 +10%，离线 +8小时", baseCost: 5 }
+];
+
+const TIDE_RITUALS = [
+  { id: "surge", name: "涌潮仪式", cost: 3, desc: "本轮速度 +75%，售价 -50%，远征实力 +15", effects: { speed: 0.75, sell: -0.50, expeditionPower: 15 } },
+  { id: "lure", name: "诱鱼仪式", cost: 4, desc: "本轮稀有 +60%，速度 -40%，远征实力 +15", effects: { rare: 0.60, speed: -0.40, expeditionPower: 15 } },
+  { id: "bounty", name: "丰收仪式", cost: 5, desc: "本轮售价 +100%，稀有 -25%，远征实力 +15", effects: { sell: 1.00, rare: -0.25, expeditionPower: 15 } }
+];
+
+const CONSTELLATIONS = [
+  { id: "orion", name: "猎户航线", desc: "速度 +50%，稀有 +20%，鱼市乘区 x1.25，远征实力 +30", effects: { speed: 0.50, rare: 0.20, sellMultiplier: 0.25, expeditionPower: 30 } },
+  { id: "whale", name: "鲸座航线", desc: "离线 +240小时，稀有 +30%，鱼市乘区 x1.20，远征实力 +30", effects: { offlineHours: 240, rare: 0.30, sellMultiplier: 0.20, expeditionPower: 30 } },
+  { id: "lyra", name: "天琴航线", desc: "售价 +90%，离线 +60小时，鱼市乘区 x1.35，远征实力 +30", effects: { sell: 0.90, sellMultiplier: 0.35, offlineHours: 60, expeditionPower: 30 } }
+];
+
+const STELLAR_RESONANCES = [
+  { id: "gravity", name: "引力共振", desc: "速度 +120%，售价 -40%，远征实力 +60", effects: { speed: 1.20, sell: -0.40, expeditionPower: 60 } },
+  { id: "nebula", name: "星云共振", desc: "稀有 +120%，速度 -50%，鱼市乘区 x1.40，高稀有乘区 x1.40，远征实力 +50", effects: { rare: 1.20, speed: -0.50, sellMultiplier: 0.40, rareSellMultiplier: 0.40, expeditionPower: 50 } },
+  { id: "archive", name: "档案共振", desc: "售价 +150%，离线 +180小时，鱼市乘区 x1.60，高稀有乘区 x1.25，稀有 -30%，远征实力 +40", effects: { sell: 1.50, sellMultiplier: 0.60, rareSellMultiplier: 0.25, offlineHours: 180, rare: -0.30, expeditionPower: 40 } }
+];
+
+const STAR_SEA_ROUTES = [
+  {
+    id: "swift_loop",
+    name: "追光环流",
+    style: "速度 / 快速循环",
+    startCost: 2,
+    finishCost: 1,
+    power: 40,
+    trailReward: 20,
+    firstBonus: 10,
+    desc: "短航程高频往返，适合快速积累首批航迹。",
+    reward: "首通速度 +35%，鱼市乘区 x1.12",
+    effects: { speed: 0.35, sellMultiplier: 0.12 }
+  },
+  {
+    id: "abyss_signal",
+    name: "深海星标",
+    style: "稀有 / 深海发现",
+    startCost: 3,
+    finishCost: 2,
+    power: 58,
+    trailReward: 30,
+    firstBonus: 15,
+    desc: "追踪深海星标，提高高价值鱼群发现率。",
+    reward: "首通稀有 +45%，售价 +15%，高稀有乘区 x1.25",
+    effects: { rare: 0.45, sell: 0.15, rareSellMultiplier: 0.25 }
+  },
+  {
+    id: "long_watch",
+    name: "长夜锚港",
+    style: "离线 / 长挂机",
+    startCost: 4,
+    finishCost: 2,
+    power: 76,
+    trailReward: 40,
+    firstBonus: 20,
+    desc: "铺设远航锚点，强化长时间离线收益。",
+    reward: "首通离线 +360小时，售价 +30%",
+    effects: { offlineHours: 360, sell: 0.30 }
+  }
+];
+
+const STAR_SEA_MODULES = [
+  { id: "sail", name: "星帆引擎", desc: "速度 +10%，鱼市乘区 x1.12，远征实力 +50", baseCost: 3, effects: { speed: 0.10, sellMultiplier: 0.12, expeditionPower: 50 } },
+  { id: "chart", name: "航迹星图", desc: "稀有 +10%，鱼市乘区 x1.15，高稀有乘区 x1.18，航迹收益 +40%", baseCost: 4, effects: { rare: 0.10, sellMultiplier: 0.15, rareSellMultiplier: 0.18, trailGain: 0.40 } },
+  { id: "harbor", name: "静泊港湾", desc: "售价 +10%，鱼市乘区 x1.18，离线 +80小时，远征实力 +25", baseCost: 5, effects: { sell: 0.10, sellMultiplier: 0.18, offlineHours: 80, expeditionPower: 25 } }
+];
+
+const VOID_PROTOCOLS = [
+  { id: "steady", name: "稳态协议", desc: "奖励 x1.0，速度惩罚较低", multiplier: 1, penalties: { speedPenalty: 0.18 } },
+  { id: "rift", name: "裂流协议", desc: "奖励 x1.35，速度和售价受限", multiplier: 1.35, penalties: { speedPenalty: 0.26, sellMultiplier: 0.78 } },
+  { id: "silent", name: "无光协议", desc: "奖励 x1.7，速度、稀有和离线受限", multiplier: 1.7, penalties: { speedPenalty: 0.34, rarePenalty: 0.22, offlineHours: -24 } }
+];
+
+const VOID_DEPTHS = [
+  { level: 1, name: "浅层 1", target: 55, multiplier: 1, penaltyScale: 1 },
+  { level: 2, name: "中层 2", target: 90, multiplier: 1.45, penaltyScale: 1.35 },
+  { level: 3, name: "深层 3", target: 130, multiplier: 2, penaltyScale: 1.75 }
+];
+
+const VOID_ADAPTATIONS = [
+  { id: "hull", name: "压差外壳", desc: "潜航惩罚 -40%，速度 +5%，鱼市乘区 x1.10", baseCost: 2, effects: { voidPenaltyReduction: 0.40, speed: 0.05, sellMultiplier: 0.10 } },
+  { id: "beacon", name: "回声灯塔", desc: "航迹收益 +40%，稀有 +10%，鱼市乘区 x1.12，高稀有乘区 x1.20", baseCost: 3, effects: { trailGain: 0.40, rare: 0.10, sellMultiplier: 0.12, rareSellMultiplier: 0.20 } },
+  { id: "gills", name: "深眠鳃室", desc: "虚空珍珠 +40%，离线 +120小时，售价 +10%，鱼市乘区 x1.10", baseCost: 4, effects: { pearlGain: 0.40, offlineHours: 120, sell: 0.10, sellMultiplier: 0.10 } }
+];
+
+const EPOCH_HABITATS = [
+  { id: "nursery", name: "星苗鱼群", desc: "速度 +15%，售价 +10%，鱼市乘区 x1.08，远征实力 +40", baseCost: 2, effects: { speed: 0.15, sell: 0.10, sellMultiplier: 0.08, expeditionPower: 40 } },
+  { id: "reef", name: "辉光礁槽", desc: "稀有 +20%，售价 +15%，高稀有乘区 x1.30", baseCost: 3, effects: { rare: 0.20, sell: 0.15, rareSellMultiplier: 0.30 } },
+  { id: "archive", name: "纪元洄游池", desc: "离线 +180小时，星尘 +40%，航迹 +25%，售价 +20%，鱼市乘区 x1.25", baseCost: 4, effects: { offlineHours: 180, stardustGain: 0.40, trailGain: 0.25, sell: 0.20, sellMultiplier: 0.25 } }
+];
+
+const CHALLENGES = [
+  {
+    id: "slow_tide",
+    name: "慢潮试炼",
+    effect: "捕获速度变慢 60%",
+    goal: "本轮累计捕获 2,000 条",
+    reward: "永久速度 +25%",
+    penalties: { speedPenalty: 0.6 },
+    rewardEffects: { speed: 0.25 },
+    complete: s => s.totalCatches >= 2000
+  },
+  {
+    id: "thin_market",
+    name: "薄利鱼市",
+    effect: "鱼市售价降低 55%",
+    goal: "购买星陨竿",
+    reward: "永久售价 +60%",
+    penalties: { sellMultiplier: 0.45 },
+    rewardEffects: { sell: 0.60 },
+    complete: s => getMaxOwnedRodIndex(s) >= 5
+  },
+  {
+    id: "quiet_deep",
+    name: "静默深海",
+    effect: "稀有权重降低 45%",
+    goal: "本轮转生收益达到 8 级",
+    reward: "永久稀有 +30%",
+    penalties: { rarePenalty: 0.45 },
+    rewardEffects: { rare: 0.30 },
+    complete: s => calculatePrestigeGain(s) >= 8
+  },
+  {
+    id: "surge_market",
+    name: "涌浪鱼市",
+    effect: "捕获速度变慢 35%，鱼市售价降低 25%",
+    goal: "本轮累计卖出 1,000 条鱼",
+    reward: "永久速度 +10%，售价 +18%",
+    penalties: { speedPenalty: 0.35, sellMultiplier: 0.75 },
+    rewardEffects: { speed: 0.10, sell: 0.18 },
+    complete: s => s.totalSold >= 1000
+  },
+  {
+    id: "abyss_current",
+    name: "深压暗流",
+    effect: "捕获速度变慢 25%，稀有权重降低 25%",
+    goal: "购买虚空竿",
+    reward: "永久速度 +8%，稀有 +15%",
+    penalties: { speedPenalty: 0.25, rarePenalty: 0.25 },
+    rewardEffects: { speed: 0.08, rare: 0.15 },
+    complete: s => getMaxOwnedRodIndex(s) >= 6
+  }
+];
+
+const RARITY_LABELS = {
+  common: "普通",
+  uncommon: "罕见",
+  rare: "稀有",
+  epic: "史诗",
+  legendary: "传说",
+  mythic: "神话",
+  ancient: "远古",
+  celestial: "星辉",
+  cosmic: "宇宙"
+};
+
+const RARITY_ORDER = {
+  common: 1,
+  uncommon: 2,
+  rare: 3,
+  epic: 4,
+  legendary: 5,
+  mythic: 6,
+  ancient: 7,
+  celestial: 8,
+  cosmic: 9
+};
+
+const ALL_RARITIES = Object.keys(RARITY_ORDER);
+
+const FISH_TYPES = [
+  { id: "shrimp", name: "小虾米", icon: "🦐", minGold: 1, maxGold: 5, rarity: "common", weight: 40 },
+  { id: "carp", name: "鲫鱼", icon: "🐟", minGold: 5, maxGold: 15, rarity: "common", weight: 30 },
+  { id: "grass", name: "草鱼", icon: "🐠", minGold: 15, maxGold: 40, rarity: "uncommon", weight: 15 },
+  { id: "koi", name: "鲤鱼", icon: "🎏", minGold: 20, maxGold: 50, rarity: "uncommon", weight: 8 },
+  { id: "bass", name: "鲈鱼", icon: "🐡", minGold: 50, maxGold: 150, rarity: "rare", weight: 4 },
+  { id: "mandarin", name: "桂鱼", icon: "🦈", minGold: 100, maxGold: 250, rarity: "rare", weight: 2 },
+  { id: "sturgeon", name: "鲟鱼", icon: "🐋", minGold: 300, maxGold: 800, rarity: "epic", weight: 0.8 },
+  { id: "tuna", name: "金枪鱼", icon: "🐬", minGold: 500, maxGold: 1200, rarity: "epic", weight: 0.3 },
+  { id: "dragon", name: "龙鱼", icon: "🐉", minGold: 2000, maxGold: 5000, rarity: "legendary", weight: 0.08 },
+  { id: "mermaid", name: "美人鱼", icon: "🧜", minGold: 10000, maxGold: 30000, rarity: "mythic", weight: 0.01 },
+  { id: "leviathan", name: "利维坦", icon: "🐲", minGold: 80000, maxGold: 180000, rarity: "ancient", weight: 0.004 },
+  { id: "moon_jelly", name: "月影水母", icon: "🌙", minGold: 120000, maxGold: 260000, rarity: "ancient", weight: 0.0025 },
+  { id: "solar_whale", name: "日冕鲸", icon: "☀️", minGold: 500000, maxGold: 1200000, rarity: "celestial", weight: 0.0012 },
+  { id: "nebula_ray", name: "星云鳐", icon: "🌌", minGold: 900000, maxGold: 2500000, rarity: "celestial", weight: 0.0006 },
+  { id: "void_kraken", name: "虚空巨妖", icon: "🌀", minGold: 5000000, maxGold: 12000000, rarity: "cosmic", weight: 0.00018 },
+  { id: "time_fish", name: "时砂鱼", icon: "⌛", minGold: 15000000, maxGold: 50000000, rarity: "cosmic", weight: 0.00005 }
+];
+
+const UPGRADES = [
+  { name: "竹竿", desc: "基础鱼竿，只能钓浅水区小鱼", cost: 0, speed: 3.0, rareBonus: 0, depth: "浅水区", unlockFish: ["common", "uncommon"], autoUnlock: false, skill: { id: "steady_hand", name: "稳手抛投", desc: "普通/罕见鱼权重额外提高，前期更快攒出第一轮金币。", effects: { rarityWeights: { common: 1.35, uncommon: 1.2 } } } },
+  { name: "碳素竿", desc: "中阶鱼竿，解锁自动钓鱼", cost: 150, speed: 2.3, rareBonus: 0.10, depth: "中水层", unlockFish: ["common", "uncommon", "rare"], autoUnlock: true, skill: { id: "carbon_tension", name: "碳纤张力", desc: "基础上鱼速度更快，自动钓鱼时额外提速，20 转生后也能稳定积累自动连击。", effects: { speed: 0.08, autoSpeed: 0.16, autoComboBoost: 0.12 } } },
+  { name: "海竿", desc: "专业海竿，可钓深海大鱼", cost: 800, speed: 1.7, rareBonus: 0.20, depth: "深水区", unlockFish: ["common", "uncommon", "rare", "epic"], autoUnlock: true, skill: { id: "tide_bait", name: "潮汐诱群", desc: "深海上鱼后更容易额外掉落鱼饵，并小幅提高史诗权重。", effects: { baitDrop: 0.04, rarityWeights: { epic: 1.18, rare: 1.1 } } } },
+  { name: "金竿", desc: "顶级神竿，什么鱼都能钓", cost: 5000, speed: 1.1, rareBonus: 0.35, depth: "深海区", unlockFish: ["common", "uncommon", "rare", "epic", "legendary", "mythic"], autoUnlock: true, skill: { id: "gilded_market", name: "鎏金鱼市", desc: "卖鱼价格额外提高，并轻微抬升传说权重。", effects: { sell: 0.12, rarityWeights: { legendary: 1.18 } } } },
+  { name: "钻石竿", desc: "终极神竿，极致速度和稀有率", cost: 30000, speed: 0.6, rareBonus: 0.50, depth: "深渊区", unlockFish: ["common", "uncommon", "rare", "epic", "legendary", "mythic"], autoUnlock: true, skill: { id: "crystal_echo", name: "晶簇回响", desc: "离线时长和稀有权重同步提高，帮助冲刺转生与长挂机。", effects: { offlineHours: 12, rarityWeights: { epic: 1.2, legendary: 1.22, mythic: 1.3 } } } },
+  { name: "星陨竿", desc: "深渊之后的第一段远航，解锁远古鱼群", cost: 150000, speed: 0.5, rareBonus: 0.75, depth: "星陨海沟", unlockFish: ["common", "uncommon", "rare", "epic", "legendary", "mythic", "ancient"], autoUnlock: true, skill: { id: "meteor_drag", name: "陨火拖航", desc: "远古鱼和高价鱼更容易上钩，并提高星尘收益。", effects: { rarityWeights: { ancient: 1.35, celestial: 1.08 }, stardustGain: 0.08 } } },
+  { name: "虚空竿", desc: "穿过无光海域，解锁星辉鱼群", cost: 900000, speed: 0.45, rareBonus: 1.05, depth: "虚空潮汐", unlockFish: ["common", "uncommon", "rare", "epic", "legendary", "mythic", "ancient", "celestial"], autoUnlock: true, skill: { id: "void_lens", name: "无光透镜", desc: "显著提高天穹鱼权重，并降低部分虚空惩罚。", effects: { rarityWeights: { celestial: 1.45, cosmic: 1.12 }, voidPenaltyReduction: 0.06 } } },
+  { name: "永恒竿", desc: "进入无尽循环前的终阶鱼竿", cost: 6000000, speed: 0.4, rareBonus: 1.45, depth: "永恒星海", unlockFish: ALL_RARITIES, autoUnlock: true, skill: { id: "eternal_archive", name: "永恒档案", desc: "同时提高售价、离线与航迹收益，为无尽鱼竿阶段铺底。", effects: { sell: 0.16, offlineHours: 24, trailGain: 0.08 } } }
+];
+
+const ENDLESS_ROD_START = UPGRADES.length;
+
+const BAIT_TYPES = [
+  { id: "worm", name: "蚯蚓", icon: "🪱", cost: 10, desc: "普通鱼权重 x3", boosts: { common: 3 } },
+  { id: "dough", name: "面团", icon: "🍞", cost: 50, desc: "罕见鱼权重 x2.5", boosts: { uncommon: 2.5 } },
+  { id: "shrimp_meat", name: "虾肉", icon: "🦐", cost: 200, desc: "稀有/史诗 x2", boosts: { rare: 2, epic: 2 } },
+  { id: "spinner", name: "亮片饵", icon: "✨", cost: 800, desc: "传说/神话 x3", boosts: { legendary: 3, mythic: 3, epic: 1.4 } }
+];
+
+const ACHIEVEMENTS = [
+  { id: "first_catch", name: "第一竿", icon: "🎣", desc: "捕获第一条鱼", reward: 20, rewardText: "开局金币 +25，成就速度 +6%，售价 +3%，鱼竿价格 -10%", effects: { startGold: 25, achievementSpeed: 0.06, sell: 0.03, rodCostDiscount: 0.10 }, check: s => s.totalCatches >= 1 },
+  { id: "catch_100", name: "熟练渔夫", icon: "🐟", desc: "累计捕获100条鱼", reward: 300, rewardText: "任意鱼竿自动钓鱼执照，连击时窗 +0.5 秒", effects: { autoFishAnyRod: true, comboWindowMs: 500 }, check: s => s.totalCatches >= 100 },
+  { id: "catch_1000", name: "深海劳模", icon: "🌊", desc: "累计捕获1000条鱼", reward: 2000, rewardText: "一杆双鱼 8%，成就速度 +12%，售价 +8%", effects: { doubleCatchChance: 0.08, achievementSpeed: 0.12, sell: 0.08 }, check: s => s.totalCatches >= 1000 },
+  { id: "gold_1000", name: "小金库", icon: "💰", desc: "持有1000金币", reward: 200, rewardText: "开局金币 +120，售价 +5%", effects: { startGold: 120, sell: 0.05 }, check: s => s.gold >= 1000 },
+  { id: "gold_10000", name: "海边富豪", icon: "💎", desc: "持有10000金币", reward: 1500, rewardText: "售价 +6%，鱼市高价更常见", effects: { sell: 0.06, marketLucky: 0.06 }, check: s => s.gold >= 10000 },
+  { id: "rod_carbon", name: "碳素时代", icon: "⬆️", desc: "购买碳素竿", reward: 120, rewardText: "自动钓鱼速度 +6%", effects: { autoSpeed: 0.06 }, check: s => s.ownedRods.includes(1) },
+  { id: "rod_diamond", name: "钻石装备", icon: "👑", desc: "购买钻石竿", reward: 6000, rewardText: "稀有 +6%，离线 +8 小时，鱼市乘区 x1.12", effects: { rare: 0.06, offlineHours: 8, sellMultiplier: 0.12 }, check: s => s.ownedRods.includes(4) },
+  { id: "combo_20", name: "连击高手", icon: "🔥", desc: "达成20连击", reward: 500, rewardText: "连击收益上限 +6%", effects: { comboBonusCap: 0.06 }, check: s => s.comboMax >= 20 },
+  { id: "combo_50", name: "连击大师", icon: "💥", desc: "达成50连击", reward: 2000, rewardText: "自动连击效率 +8%，高稀有权重 +4%", effects: { autoComboBoost: 0.08, rare: 0.04 }, check: s => s.comboMax >= 50 },
+  { id: "prestige_1", name: "轮回转生", icon: "🔄", desc: "完成1次转生", reward: 3000, rewardText: "开局金币翻倍，成就速度 +10%", effects: { startGoldMultiplier: 1, achievementSpeed: 0.10 }, check: s => s.prestigeLevel >= 1 },
+  { id: "all_fish", name: "鱼类图鉴", icon: "📖", desc: "捕获过所有鱼", reward: 5000, rewardText: "图鉴共鸣：稀有 +10%，未见鱼更容易出现，高稀有乘区 x1.18", effects: { rare: 0.10, unseenFishBias: 0.15, rareSellMultiplier: 0.18 }, check: s => FISH_TYPES.every(f => s.fishCaught[f.id]) },
+  { id: "sell_100", name: "鱼市商人", icon: "🛒", desc: "累计卖出100条鱼", reward: 800, rewardText: "批发收益 +5%", effects: { sell: 0.05 }, check: s => s.totalSold >= 100 },
+  { id: "rod_starfall", name: "星陨启航", icon: "🌠", desc: "购买星陨竿", reward: 15000, rewardText: "星尘收益 +8%，高稀有乘区 x1.12", effects: { stardustGain: 0.08, rareSellMultiplier: 0.12 }, check: s => getBestRodIndex(s) >= 5 },
+  { id: "rod_eternal", name: "永恒远航", icon: "♾️", desc: "购买永恒竿", reward: 250000, rewardText: "离线收益 +12%，航迹收益 +8%，鱼市乘区 x1.15", effects: { offlineCatchMultiplier: 0.12, trailGain: 0.08, sellMultiplier: 0.15 }, check: s => getBestRodIndex(s) >= 7 },
+  { id: "rod_endless", name: "无尽第一阶", icon: "🧭", desc: "购买第一根无尽鱼竿", reward: 1200000, rewardText: "无尽共鸣：鱼竿技能额外增强", effects: { rodSkillAmplify: 0.12 }, check: s => getBestRodIndex(s) >= ENDLESS_ROD_START },
+  { id: "catch_10000", name: "万竿入海", icon: "🌊", desc: "生命周期累计捕获10000条", reward: 50000, rewardText: "一杆双鱼 12%，三鱼 2%", effects: { doubleCatchChance: 0.12, tripleCatchChance: 0.02 }, check: s => s.lifetimeCatches >= 10000 },
+  { id: "catch_100000", name: "百千潮声", icon: "📈", desc: "生命周期累计捕获100000条", reward: 500000, rewardText: "成就速度 +18%，稀有 +8%，售价 +18%", effects: { achievementSpeed: 0.18, rare: 0.08, sell: 0.18 }, check: s => s.lifetimeCatches >= 100000 },
+  { id: "prestige_10", name: "十重潮汐", icon: "🔱", desc: "转生等级达到10", reward: 200000, rewardText: "自动连击效率 +10%，自动转生阈值减 2", effects: { autoComboBoost: 0.10, autoPrestigeDiscount: 2 }, check: s => s.prestigeLevel >= 10 },
+  { id: "fleet_5", name: "船队成形", icon: "⛵", desc: "船队等级达到5", reward: 250000, rewardText: "远征实力 +10", effects: { expeditionPower: 10 }, check: s => s.fleetLevel >= 5 },
+  { id: "research_10", name: "深海学会", icon: "🔬", desc: "研究总等级达到10", reward: 800000, rewardText: "研究效率 +10%，鱼饵回收 8%，鱼市乘区 x1.10", effects: { researchMultiplier: 0.10, baitRefundChance: 0.08, sellMultiplier: 0.10 }, check: s => getResearchTotal(s) >= 10 },
+  { id: "ascension_1", name: "星图突破", icon: "⭐", desc: "完成1次星图突破", reward: 3000000, rewardText: "开局金币 +300，离线 +24 小时，售价 +15%", effects: { startGold: 300, offlineHours: 24, sell: 0.15 }, check: s => s.ascensionLevel >= 1 },
+  { id: "cosmic_fish", name: "宇宙鱼获", icon: "🌌", desc: "捕获任意宇宙鱼", reward: 2000000, rewardText: "宇宙鱼更值钱，离线暴击 12%，高稀有乘区 x1.25", effects: { cosmicSell: 0.15, offlineCritChance: 0.12, rareSellMultiplier: 0.25 }, check: s => FISH_TYPES.some(f => f.rarity === "cosmic" && s.fishCaught[f.id]) }
+];
+
+const VOYAGE_GOALS = [
+  { id: "best_rod_6", name: "星陨海沟", desc: "最高鱼竿达到星陨竿", target: 6, unit: "阶", progress: s => getBestRodIndex(s) + 1 },
+  { id: "best_rod_8", name: "永恒星海", desc: "最高鱼竿达到永恒竿", target: 8, unit: "阶", progress: s => getBestRodIndex(s) + 1 },
+  { id: "best_rod_12", name: "无尽远航", desc: "最高鱼竿达到第12阶", target: 12, unit: "阶", progress: s => getBestRodIndex(s) + 1 },
+  { id: "best_rod_25", name: "深海无界", desc: "最高鱼竿达到第25阶", target: 25, unit: "阶", progress: s => getBestRodIndex(s) + 1 },
+  { id: "catch_10000", name: "万尾鱼群", desc: "生命周期累计捕获10000条", target: 10000, unit: "条", progress: s => s.lifetimeCatches },
+  { id: "catch_100000", name: "十万潮汐", desc: "生命周期累计捕获100000条", target: 100000, unit: "条", progress: s => s.lifetimeCatches },
+  { id: "catch_1000000", name: "百万远洋", desc: "生命周期累计捕获1000000条", target: 1000000, unit: "条", progress: s => s.lifetimeCatches },
+  { id: "sold_50000", name: "鱼市巨商", desc: "生命周期累计售出50000条", target: 50000, unit: "条", progress: s => s.lifetimeSold },
+  { id: "fleet_10", name: "远洋船队", desc: "船队等级达到10", target: 10, unit: "级", progress: s => s.fleetLevel },
+  { id: "research_30", name: "深海学院", desc: "研究总等级达到30", target: 30, unit: "级", progress: s => getResearchTotal(s) },
+  { id: "prestige_10", name: "十重转生", desc: "转生等级达到10", target: 10, unit: "级", progress: s => s.prestigeLevel },
+  { id: "prestige_50", name: "无限潮汐", desc: "转生等级达到50", target: 50, unit: "级", progress: s => s.prestigeLevel },
+  { id: "ascension_3", name: "星图三重", desc: "星图等级达到3", target: 3, unit: "级", progress: s => s.ascensionLevel },
+  { id: "stellar_3", name: "星核三重", desc: "星核等级达到3", target: 3, unit: "级", progress: s => s.stellarLevel },
+  { id: "star_sea_routes", name: "星海首通", desc: "完成3条星海远征航线", target: 3, unit: "条", progress: s => getCompletedExpeditionCount(s) },
+  { id: "trail_30", name: "航迹网络", desc: "累计持有30航迹", target: 30, unit: "点", progress: s => s.starSea?.traces || 0 },
+  { id: "void_depth_3", name: "虚空深潜", desc: "虚空海沟最高深度达到3", target: 3, unit: "层", progress: s => s.voidTrench?.maxDepth || 0 },
+  { id: "epoch_3", name: "纪元生态", desc: "纪元等级达到3", target: 3, unit: "级", progress: s => s.epochFishery?.level || 0 }
+];
+
+const DEFAULT_STATE = {
+  gold: 0,
+  currentRodIndex: 0,
+  ownedRods: [0],
+  inventory: {},
+  totalCatches: 0,
+  totalSold: 0,
+  fishCaught: {},
+  autoFishing: false,
+  autoComboUnlocked: false,
+  lastSaveTime: Date.now(),
+  comboMax: 0,
+  bait: { worm: 5, dough: 0, shrimp_meat: 0, spinner: 0 },
+  activeBait: null,
+  market: { nextRefresh: 0, prices: {}, previous: {} },
+  achievements: {},
+  prestigeLevel: 0,
+  lifetimeCatches: 0,
+  lifetimeSold: 0,
+  bestRodIndex: 0,
+  tideEssence: 0,
+  fleetLevel: 0,
+  research: { sonar: 0, logistics: 0, market: 0 },
+  ascensionLevel: 0,
+  automation: { sell: false, rod: false, prestige: false },
+  autoPrestigeMinGain: 5,
+  activeChallenge: null,
+  completedChallenges: {},
+  stardust: 0,
+  stellarLevel: 0,
+  stellarUpgrades: { gravity: 0, nebula: 0, archive: 0 },
+  tideRitual: null,
+  activeConstellation: null,
+  stellarResonance: null,
+  starSea: {
+    traces: 0,
+    activeRoute: null,
+    completedRoutes: {},
+    routeRuns: {},
+    modules: { sail: 0, chart: 0, harbor: 0 }
+  },
+  voidTrench: {
+    pearls: 0,
+    selectedProtocol: "steady",
+    selectedDepth: 1,
+    activeDive: null,
+    maxDepth: 0,
+    completedProtocols: {},
+    adaptations: { hull: 0, beacon: 0, gills: 0 }
+  },
+  epochFishery: {
+    amber: 0,
+    level: 0,
+    habitats: { nursery: 0, reef: 0, archive: 0 }
+  }
+};
+
+const PRESTIGE_CARRY_FIELDS = [
+  "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "prestigeLevel",
+  "tideEssence", "fleetLevel", "research", "ascensionLevel", "automation",
+  "autoPrestigeMinGain", "autoComboUnlocked", "activeChallenge", "completedChallenges", "stardust",
+  "stellarLevel", "stellarUpgrades", "activeConstellation", "stellarResonance",
+  "starSea", "voidTrench", "epochFishery"
+];
+
+const ASCENSION_CARRY_FIELDS = [
+  "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "ascensionLevel",
+  "automation", "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stardust",
+  "stellarLevel", "stellarUpgrades", "activeConstellation", "stellarResonance",
+  "starSea", "voidTrench", "epochFishery"
+];
+
+const STELLAR_CARRY_FIELDS = [
+  "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "automation",
+  "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stardust", "stellarLevel",
+  "stellarUpgrades", "stellarResonance", "starSea", "voidTrench", "epochFishery"
+];
+
+const CHALLENGE_CARRY_FIELDS = [
+  "achievements", "prestigeLevel", "lifetimeCatches", "lifetimeSold", "bestRodIndex",
+  "tideEssence", "fleetLevel", "research", "ascensionLevel", "automation",
+  "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stardust", "stellarLevel",
+  "stellarUpgrades", "activeConstellation", "stellarResonance", "starSea",
+  "voidTrench", "epochFishery"
+];
+
+const VOID_DIVE_CARRY_FIELDS = [
+  "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "automation",
+  "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stardust", "stellarLevel",
+  "stellarUpgrades", "stellarResonance", "starSea", "voidTrench", "epochFishery"
+];
+
+const EPOCH_RESET_CARRY_FIELDS = [
+  "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "automation",
+  "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stellarResonance", "epochFishery"
+];
+
+let state = structuredCloneSafe(DEFAULT_STATE);
+let catchCooldown = false;
+let catchTimeoutId = null;
+let comboCount = 0;
+let comboTimerId = null;
+let marketTimerId = null;
+let automationTimerId = null;
+
+function structuredCloneSafe(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function formatNumber(value) {
+  if (!Number.isFinite(value)) return "∞";
+  return Math.floor(value).toLocaleString("zh-CN");
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function createDerivedBonusBucket() {
+  return {
+    speed: 0,
+    rare: 0,
+    sell: 0,
+    sellMultiplier: 0,
+    rareSellMultiplier: 0,
+    offlineHours: 0,
+    expeditionPower: 0,
+    trailGain: 0,
+    stardustGain: 0,
+    pearlGain: 0,
+    voidPenaltyReduction: 0
+  };
+}
+
+function mergeDerivedEffects(target, effects = {}, scale = 1) {
+  Object.entries(effects).forEach(([key, value]) => {
+    target[key] = (target[key] || 0) + value * scale;
+  });
+  return target;
+}
+
+function cloneCarryValue(value) {
+  return value && typeof value === "object" ? structuredCloneSafe(value) : value;
+}
+
+function pickCarryState(fields) {
+  return fields.reduce((carry, field) => {
+    carry[field] = cloneCarryValue(state[field]);
+    return carry;
+  }, {});
+}
+
+function resetStateWithCarry(fields, overrides = {}) {
+  const achievement = getAchievementRewardEffects(state);
+  const seededGold = Math.floor((achievement.startGold || 0) * (1 + (achievement.startGoldMultiplier || 0)));
+  state = {
+    ...structuredCloneSafe(DEFAULT_STATE),
+    gold: seededGold,
+    ...pickCarryState(fields),
+    ...structuredCloneSafe(overrides)
+  };
+}
+
+function averageBasePrice(fish) {
+  return (fish.minGold + fish.maxGold) / 2;
+}
+
+function getResearchLevel(id, source = state) {
+  return Number(source.research?.[id] || 0);
+}
+
+function getResearchTotal(source = state) {
+  return RESEARCH_TYPES.reduce((sum, item) => sum + getResearchLevel(item.id, source), 0);
+}
+
+function getAchievementRewardEffects(source = state) {
+  return ACHIEVEMENTS.reduce((bonus, achievement) => {
+    if (!source.achievements?.[achievement.id] || !achievement.effects) return bonus;
+    Object.entries(achievement.effects).forEach(([key, value]) => {
+      if (typeof value === "boolean") {
+        bonus[key] = bonus[key] || value;
+      } else {
+        bonus[key] = (bonus[key] || 0) + value;
+      }
+    });
+    return bonus;
+  }, {
+    startGold: 0,
+    startGoldMultiplier: 0,
+    speed: 0,
+    achievementSpeed: 0,
+    rare: 0,
+    sell: 0,
+    sellMultiplier: 0,
+    rareSellMultiplier: 0,
+    offlineHours: 0,
+    autoFishAnyRod: false,
+    autoSpeed: 0,
+    autoComboBoost: 0,
+    comboBonusCap: 0,
+    comboWindowMs: 0,
+    doubleCatchChance: 0,
+    tripleCatchChance: 0,
+    baitRefundChance: 0,
+    marketLucky: 0,
+    expeditionPower: 0,
+    trailGain: 0,
+    stardustGain: 0,
+    rodSkillAmplify: 0,
+    offlineCatchMultiplier: 0,
+    offlineCritChance: 0,
+    cosmicSell: 0,
+    unseenFishBias: 0,
+    autoPrestigeDiscount: 0,
+    researchMultiplier: 0,
+    rodCostDiscount: 0
+  });
+}
+
+function isAutoFishingUnlocked(source = state) {
+  return Boolean(getAchievementRewardEffects(source).autoFishAnyRod || getUpgrade(source.currentRodIndex || 0)?.autoUnlock);
+}
+
+function getAchievementRewardText(achievement) {
+  return achievement.rewardText || `金币 +${formatNumber(achievement.reward)}`;
+}
+
+function getRareSellMultiplier(fish, source = state) {
+  if (!fish) return 1;
+  const order = RARITY_ORDER[fish.rarity] || 1;
+  if (order <= RARITY_ORDER.rare) return 1;
+  const highLayer = getHighLayerBonuses(source);
+  const achievement = getAchievementRewardEffects(source);
+  return 1 + (highLayer.rareSellMultiplier || 0) + (achievement.rareSellMultiplier || 0);
+}
+
+function getAchievementSpeedMultiplier(source = state) {
+  return Math.max(0.01, 1 + getAchievementRewardEffects(source).achievementSpeed);
+}
+
+function getRodCostDiscountBuckets(source = state) {
+  const achievement = getAchievementRewardEffects(source);
+  return {
+    achievement: clamp(Number(achievement.rodCostDiscount || 0), 0, 0.4)
+  };
+}
+
+function getRodCostMultiplier(source = state) {
+  return Object.values(getRodCostDiscountBuckets(source)).reduce((multiplier, discount) => {
+    return multiplier * (1 - clamp(Number(discount || 0), 0, 0.4));
+  }, 1);
+}
+
+function getRodCost(index, source = state) {
+  const upgrade = getUpgrade(index);
+  if (!upgrade) return Infinity;
+  return Math.max(1, Math.floor(Number(upgrade.cost || 0) * getRodCostMultiplier(source)));
+}
+
+function getRodCostInfo(index, source = state) {
+  const upgrade = getUpgrade(index);
+  if (!upgrade) return { baseCost: Infinity, cost: Infinity, hasDiscount: false, discountPercent: 0 };
+  const baseCost = Number(upgrade.cost || 0);
+  const cost = getRodCost(index, source);
+  const hasDiscount = baseCost > 0 && Number.isFinite(cost) && cost < baseCost;
+  const discountPercent = hasDiscount ? Math.max(1, Math.round((1 - cost / baseCost) * 100)) : 0;
+  return { baseCost, cost, hasDiscount, discountPercent };
+}
+
+function createEmptyProgressionBonus() {
+  return { speed: 0, rare: 0, sell: 0, offlineHours: 0 };
+}
+
+function addScaledBonuses(target, bonuses, scale = 1) {
+  Object.entries(bonuses || {}).forEach(([key, value]) => {
+    target[key] = (target[key] || 0) + Number(value || 0) * scale;
+  });
+  return target;
+}
+
+function getFleetBonuses(source = state) {
+  return addScaledBonuses(
+    createEmptyProgressionBonus(),
+    INCREMENTAL_GROWTH_BALANCE.fleet,
+    Number(source.fleetLevel || 0)
+  );
+}
+
+function getResearchBonuses(source = state) {
+  const bonus = createEmptyProgressionBonus();
+  const multiplier = 1 + getAchievementRewardEffects(source).researchMultiplier;
+  RESEARCH_TYPES.forEach(item => {
+    addScaledBonuses(
+      bonus,
+      INCREMENTAL_GROWTH_BALANCE.research[item.id],
+      getResearchLevel(item.id, source) * multiplier
+    );
+  });
+  return bonus;
+}
+
+function getAscensionBonuses(source = state) {
+  return addScaledBonuses(
+    createEmptyProgressionBonus(),
+    INCREMENTAL_GROWTH_BALANCE.ascension,
+    Number(source.ascensionLevel || 0)
+  );
+}
+
+function getProgressionBonuses(source = state) {
+  const fleet = getFleetBonuses(source);
+  const research = getResearchBonuses(source);
+  const ascension = getAscensionBonuses(source);
+  const challenge = getCompletedChallengeBonuses(source);
+  const stellar = getStellarBonuses(source);
+  const stageChoice = getStageChoiceEffects(source);
+  const highLayer = getHighLayerBonuses(source);
+  const voidDive = getVoidDiveEffects(source);
+  const achievement = getAchievementRewardEffects(source);
+  return {
+    speed: fleet.speed + research.speed + ascension.speed + challenge.speed + stellar.speed + stageChoice.speed + highLayer.speed,
+    rare: research.rare + ascension.rare + challenge.rare + stellar.rare + stageChoice.rare + highLayer.rare + achievement.rare,
+    sell: fleet.sell + research.sell + ascension.sell + challenge.sell + stellar.sell + stageChoice.sell + highLayer.sell + achievement.sell,
+    offlineHours: research.offlineHours + ascension.offlineHours + stellar.offlineHours + stageChoice.offlineHours + highLayer.offlineHours + voidDive.offlineHours + achievement.offlineHours
+  };
+}
+
+function getFleetCost() {
+  return 5 * Math.pow(state.fleetLevel + 1, 2);
+}
+
+function getResearchCost(id) {
+  const config = RESEARCH_TYPES.find(item => item.id === id);
+  return config ? config.baseCost * Math.pow(getResearchLevel(id) + 1, 2) : Infinity;
+}
+
+function getStellarUpgradeLevel(id, source = state) {
+  return Number(source.stellarUpgrades?.[id] || 0);
+}
+
+function getStellarCost(id) {
+  const config = STELLAR_UPGRADES.find(item => item.id === id);
+  return config ? config.baseCost * Math.pow(getStellarUpgradeLevel(id) + 1, 2) : Infinity;
+}
+
+function getStarSeaModuleLevel(id, source = state) {
+  return Number(source.starSea?.modules?.[id] || 0);
+}
+
+function getStarSeaModuleCost(id) {
+  const config = STAR_SEA_MODULES.find(item => item.id === id);
+  return config ? config.baseCost * Math.pow(getStarSeaModuleLevel(id) + 1, 2) : Infinity;
+}
+
+function getVoidAdaptationLevel(id, source = state) {
+  return Number(source.voidTrench?.adaptations?.[id] || 0);
+}
+
+function getVoidAdaptationCost(id) {
+  const config = VOID_ADAPTATIONS.find(item => item.id === id);
+  return config ? config.baseCost * Math.pow(getVoidAdaptationLevel(id) + 1, 2) : Infinity;
+}
+
+function getEpochHabitatLevel(id, source = state) {
+  return Number(source.epochFishery?.habitats?.[id] || 0);
+}
+
+function getEpochHabitatCost(id) {
+  const config = EPOCH_HABITATS.find(item => item.id === id);
+  return config ? config.baseCost * Math.pow(getEpochHabitatLevel(id) + 1, 2) : Infinity;
+}
+
+function getCompletedChallengeCount(source = state) {
+  return CHALLENGES.filter(item => source.completedChallenges?.[item.id]).length;
+}
+
+function getStellarBonuses(source = state) {
+  const level = Number(source.stellarLevel || 0);
+  return {
+    speed: level * 0.20 + getStellarUpgradeLevel("gravity", source) * 0.20,
+    rare: level * 0.30 + getStellarUpgradeLevel("nebula", source) * 0.40,
+    sell: level * 0.40 + getStellarUpgradeLevel("archive", source) * 0.50,
+    offlineHours: level * 240 + getStellarUpgradeLevel("gravity", source) * 60 + getStellarUpgradeLevel("archive", source) * 40
+  };
+}
+
+function getStageChoiceEffects(source = state) {
+  const base = createDerivedBonusBucket();
+  [TIDE_RITUALS.find(item => item.id === source.tideRitual),
+    CONSTELLATIONS.find(item => item.id === source.activeConstellation),
+    STELLAR_RESONANCES.find(item => item.id === source.stellarResonance)]
+    .filter(Boolean)
+    .forEach(item => {
+      mergeDerivedEffects(base, item.effects);
+    });
+  return base;
+}
+
+function getRodPassiveBonuses(source = state) {
+  const skill = getRodSkillEffects(getUpgrade(source.currentRodIndex || 0), source);
+  return {
+    speed: skill.speed,
+    rare: skill.rare,
+    sell: skill.sell,
+    offlineHours: skill.offlineHours,
+    trailGain: skill.trailGain,
+    stardustGain: skill.stardustGain,
+    voidPenaltyReduction: skill.voidPenaltyReduction
+  };
+}
+
+function getHighLayerBonuses(source = state) {
+  const bonus = createDerivedBonusBucket();
+  mergeDerivedEffects(bonus, getRodPassiveBonuses(source));
+  const completedRoutes = source.starSea?.completedRoutes || {};
+  STAR_SEA_ROUTES.filter(route => completedRoutes[route.id])
+    .forEach(route => mergeDerivedEffects(bonus, route.effects));
+  STAR_SEA_MODULES.forEach(item => mergeDerivedEffects(bonus, item.effects, getStarSeaModuleLevel(item.id, source)));
+  VOID_ADAPTATIONS.forEach(item => mergeDerivedEffects(bonus, item.effects, getVoidAdaptationLevel(item.id, source)));
+  EPOCH_HABITATS.forEach(item => mergeDerivedEffects(bonus, item.effects, getEpochHabitatLevel(item.id, source)));
+  const epochLevel = Number(source.epochFishery?.level || 0);
+  bonus.sell += epochLevel * 0.02;
+  bonus.expeditionPower += epochLevel * 5;
+  return bonus;
+}
+
+function getCompletedExpeditionCount(source = state) {
+  const completed = source.starSea?.completedRoutes || {};
+  return STAR_SEA_ROUTES.filter(route => completed[route.id]).length;
+}
+
+function getRouteRunCount(id, source = state) {
+  return Number(source.starSea?.routeRuns?.[id] || 0);
+}
+
+function isStarSeaUnlocked(source = state) {
+  return Number(source.stellarLevel || 0) >= STAR_SEA_UNLOCK_LEVEL;
+}
+
+function getExpeditionPower(source = state) {
+  const catchPower = Math.floor(Math.log10(Math.max(1, source.lifetimeCatches || 0)) * 12);
+  const stageChoice = getStageChoiceEffects(source);
+  const highLayer = getHighLayerBonuses(source);
+  return Math.floor(
+    Number(source.stellarLevel || 0) * 22 +
+    getCompletedChallengeCount(source) * 8 +
+    getCompletedExpeditionCount(source) * 7 +
+    catchPower +
+    stageChoice.expeditionPower +
+    highLayer.expeditionPower
+  );
+}
+
+function getActiveExpeditionRoute(source = state) {
+  return STAR_SEA_ROUTES.find(route => route.id === source.starSea?.activeRoute) || null;
+}
+
+function isVoidUnlocked(source = state) {
+  return (source.starSea?.traces || 0) >= VOID_TRACE_UNLOCK ||
+    getCompletedExpeditionCount(source) >= VOID_ROUTE_UNLOCK_COUNT;
+}
+
+function getVoidProtocol(id) {
+  return VOID_PROTOCOLS.find(item => item.id === id) || VOID_PROTOCOLS[0];
+}
+
+function getVoidDepth(level) {
+  return VOID_DEPTHS.find(item => item.level === Number(level)) || VOID_DEPTHS[0];
+}
+
+function getVoidDiveEffects(source = state) {
+  const dive = source.voidTrench?.activeDive;
+  const neutral = { speedPenalty: 0, sellMultiplier: 1, rarePenalty: 0, offlineHours: 0 };
+  if (!dive) return neutral;
+  const protocol = getVoidProtocol(dive.protocol);
+  const depth = getVoidDepth(dive.depth);
+  const reduction = clamp(getHighLayerBonuses(source).voidPenaltyReduction, 0, 0.75);
+  const scale = depth.penaltyScale * (1 - reduction);
+  const penalties = protocol.penalties || {};
+  return {
+    speedPenalty: (penalties.speedPenalty || 0) * scale,
+    sellMultiplier: Math.max(0.1, 1 - (1 - (penalties.sellMultiplier ?? 1)) * scale),
+    rarePenalty: (penalties.rarePenalty || 0) * scale,
+    offlineHours: (penalties.offlineHours || 0) * scale
+  };
+}
+
+function getVoidDiveTarget(dive = state.voidTrench?.activeDive) {
+  return dive ? getVoidDepth(dive.depth).target : 0;
+}
+
+function getVoidDiveProgress(source = state) {
+  if (!source.voidTrench?.activeDive) return 0;
+  const catchPower = Math.floor(Math.log10(Math.max(1, source.totalCatches || 0)) * 18);
+  return Math.floor(source.ascensionLevel * 35 + getBestRodIndex(source) * 3 + catchPower + getResearchTotal(source));
+}
+
+function isEpochUnlocked(source = state) {
+  return (source.voidTrench?.pearls || 0) >= EPOCH_PEARL_UNLOCK ||
+    (source.voidTrench?.maxDepth || 0) >= EPOCH_DEPTH_UNLOCK;
+}
+
+function getStageGuidance(source = state) {
+  return [
+    {
+      id: "core",
+      focus: "先把金币循环推到钻石竿，建立自动钓鱼和稳定卖鱼节奏。",
+      resources: "金币、鱼市价格、连击、鱼饵",
+      actions: [
+        "优先买下一根能负担的鱼竿，不要在低阶阶段长时间囤金币。",
+        "手动阶段尽量维持连击，并在高价鱼市窗口集中出售库存。",
+        "亮片饵和高价鱼用于冲钻石竿，目标是尽快打开第一次转生。"
+      ],
+      graduateWhen: "拿到钻石竿，并且本轮转生收益已经不再只是微小增量。"
+    },
+    {
+      id: "prestige",
+      focus: "把潮汐精华尽快转成常驻效率，并补齐自动化入口。",
+      resources: "潮汐精华、船队等级、研究总等级、自动化开关",
+      actions: [
+        `先把船队和研究开出来，至少拿到 ${AUTO_SELL_UNLOCK_LEVEL}/${AUTO_ROD_UNLOCK_LEVEL}/${AUTO_PRESTIGE_UNLOCK_LEVEL} 级自动化关键点。`,
+        "声纳优先提稀有，后勤负责速度与离线，商会负责售价，三者不要严重偏科。",
+        "进入这一层后每轮都应该更快摸到钻石竿，观察转生收益是否持续抬升。"
+      ],
+      graduateWhen: `转生接近 Lv.${PRESTIGE_CAP}，并已具备稳定冲击星图突破的循环速度。`
+    },
+    {
+      id: "ascension",
+      focus: "用星图把整个轮回抬高一个档位，同时把挑战奖励补齐。",
+      resources: "星图等级、研究、挑战完成数",
+      actions: [
+        "优先完成能永久改善速度、售价和稀有的潮汐挑战，减少后续层的启动成本。",
+        "把研究总等级继续堆高，让每次回到普通轮次时都能更快穿过前中期。",
+        `目标不是刷很多次低质量星图，而是尽快把星图推到 Lv.${STELLAR_UNLOCK_LEVEL}。`
+      ],
+      graduateWhen: `星图达到 Lv.${STELLAR_UNLOCK_LEVEL}，并能进行第一次高质量星核凝聚。`
+    },
+    {
+      id: "stellar",
+      focus: "星尘和星核升级决定中后期底盘，先稳住全局增益再考虑高层玩法。",
+      resources: "星尘、星核等级、共振选择",
+      actions: [
+        "先选适合当前节奏的星核共振，再把重力/星云/档案升级拉到均衡水平。",
+        "优先让速度、稀有和离线都形成正反馈，避免只堆单一倍率导致回转卡顿。",
+        `星核层的短期目标是升到 Lv.${STAR_SEA_UNLOCK_LEVEL} 并准备首条星海航线。`
+      ],
+      graduateWhen: `星核达到 Lv.${STAR_SEA_UNLOCK_LEVEL}，并有足够星尘稳定启动远征。`
+    },
+    {
+      id: "starsea",
+      focus: "星海阶段先拿首通，再用航迹模块把远征实力和主循环做成长期正反馈。",
+      resources: "远征实力、航迹、模块等级",
+      actions: [
+        "前几次远征优先做风格差异大的首通，先把长期航线奖励解锁出来。",
+        "航迹先投到能直接提高远征实力、稀有和离线收益的模块，缩短下次首通门槛。",
+        "当远征开始变成重复刷航迹时，检查是否已经达到进入虚空的解锁条件。"
+      ],
+      graduateWhen: `完成至少 ${VOID_ROUTE_UNLOCK_COUNT} 条航线首通，或把航迹推进到虚空门槛。`
+    },
+    {
+      id: "void",
+      focus: "虚空是高风险高收益挑战层，目标是用潜航换珍珠和更深层的长期适应。",
+      resources: "虚空珍珠、最高深度、协议完成数",
+      actions: [
+        "先用较稳的协议/深度拿首批珍珠，再逐步提高难度去吃倍率收益。",
+        "珍珠优先投给能降低惩罚、提高远征收益和离线质量的虚空适应。",
+        "如果潜航启动后卡住，说明普通轮次和星核底盘还不够，需要先回补基础盘。"
+      ],
+      graduateWhen: `虚空珍珠达到 ${EPOCH_PEARL_UNLOCK} 或最高深度达到 ${EPOCH_DEPTH_UNLOCK}，解锁纪元渔场。`
+    },
+    {
+      id: "epoch",
+      focus: "纪元阶段核心是用重构换长期生态，目标是持续压缩无尽鱼竿周期并推高高稀有鱼产出。",
+      resources: "纪元琥珀、纪元等级、生态总等级",
+      actions: [
+        "优先建立能同时抬高速度、售价和离线质量的生态槽，让每次纪元重构回报更稳定。",
+        "当高层循环稳定后，重点观察无尽鱼竿购买节奏，确认每升一阶都能明显提速并提升稀有权重。",
+        "纪元不是一次性爆发层，而是通过琥珀、生态和重构把星海/虚空整段启动时间越压越短。"
+      ],
+      graduateWhen: "生态槽形成长期闭环，且无尽鱼竿能连续推进而不再出现明显卡档。"
+    }
+  ];
+}
+
+function getStageSummary(source = state) {
+  const routes = getCompletedExpeditionCount(source);
+  const voidDepth = source.voidTrench?.maxDepth || 0;
+  const stellarReady = Number(source.ascensionLevel || 0) >= STELLAR_UNLOCK_LEVEL;
+  const starSeaReady = isStarSeaUnlocked(source);
+  const voidReady = isVoidUnlocked(source);
+  const epochReady = isEpochUnlocked(source) || (source.epochFishery?.level || 0) > 0;
+  return [
+    {
+      id: "core",
+      step: "Stage 1",
+      name: "普通轮次",
+      metric: `${getBestRodIndex(source) + 1} 阶`,
+      hint: "金币、鱼竿、鱼获与离线基础循环。",
+      current: source.prestigeLevel === 0 && source.ascensionLevel === 0 && source.stellarLevel === 0,
+      done: source.prestigeLevel > 0
+    },
+    {
+      id: "prestige",
+      step: "Stage 2",
+      name: "转生",
+      metric: `Lv.${source.prestigeLevel || 0}`,
+      hint: `潮汐精华 ${formatNumber(source.tideEssence || 0)} / 船队 ${formatNumber(source.fleetLevel || 0)}`,
+      current: (source.prestigeLevel || 0) > 0 && (source.ascensionLevel || 0) === 0,
+      done: source.ascensionLevel > 0
+    },
+    {
+      id: "ascension",
+      step: "Stage 3",
+      name: "星图",
+      metric: `Lv.${source.ascensionLevel || 0}`,
+      hint: `研究 ${formatNumber(getResearchTotal(source))} / 挑战 ${formatNumber(getCompletedChallengeCount(source))}`,
+      current: (source.ascensionLevel || 0) > 0 && (source.stellarLevel || 0) === 0,
+      done: stellarReady
+    },
+    {
+      id: "stellar",
+      step: "Stage 4",
+      name: "星核",
+      metric: `Lv.${source.stellarLevel || 0}`,
+      hint: `星尘 ${formatNumber(source.stardust || 0)} / 共振 ${source.stellarResonance ? "已选" : "未选"}`,
+      current: (source.stellarLevel || 0) > 0 && !starSeaReady,
+      done: starSeaReady
+    },
+    {
+      id: "starsea",
+      step: "Stage 5",
+      name: "星海",
+      metric: `${routes}/${STAR_SEA_ROUTES.length}`,
+      hint: `航迹 ${formatNumber(source.starSea?.traces || 0)} / 实力 ${formatNumber(getExpeditionPower(source))}`,
+      current: starSeaReady && !voidReady,
+      done: voidReady,
+      locked: !starSeaReady
+    },
+    {
+      id: "void",
+      step: "Stage 6",
+      name: "虚空",
+      metric: `深度 ${voidDepth}`,
+      hint: `珍珠 ${formatNumber(source.voidTrench?.pearls || 0)} / 协议 ${Object.values(source.voidTrench?.completedProtocols || {}).filter(Boolean).length}`,
+      current: voidReady && !epochReady,
+      done: epochReady,
+      locked: !voidReady
+    },
+    {
+      id: "epoch",
+      step: "Stage 7",
+      name: "纪元",
+      metric: `Lv.${source.epochFishery?.level || 0}`,
+      hint: `琥珀 ${formatNumber(source.epochFishery?.amber || 0)} / 生态 ${formatNumber(Object.values(source.epochFishery?.habitats || {}).reduce((sum, value) => sum + Number(value || 0), 0))}`,
+      current: epochReady,
+      done: (source.epochFishery?.level || 0) > 0,
+      locked: !epochReady
+    }
+  ];
+}
+
+function getInventoryTotal(source = state) {
+  return Object.values(source.inventory || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+}
+
+function makeActionMetric(label, current, target, status, unit = "") {
+  const safeCurrent = Math.max(0, Number(current) || 0);
+  const safeTarget = Math.max(1, Number(target) || 1);
+  return {
+    label,
+    current: safeCurrent,
+    target: safeTarget,
+    status,
+    unit,
+    percent: clamp(safeCurrent / safeTarget * 100, 0, 100)
+  };
+}
+
+function getActionPlanMetrics(stageId, source = state) {
+  const nextRodIndex = getMaxOwnedRodIndex(source) + 1;
+  const nextRod = getUpgrade(nextRodIndex);
+  const nextRodCost = nextRod ? getRodCost(nextRodIndex, source) : 1;
+  const autoUnlocked = ["sell", "rod", "prestige"].filter(id => isAutomationUnlocked(id, source)).length;
+  const nextRoute = STAR_SEA_ROUTES.find(route => !source.starSea?.completedRoutes?.[route.id]) || STAR_SEA_ROUTES[0];
+  const habitatTotal = Object.values(source.epochFishery?.habitats || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+  const adaptationTotal = Object.values(source.voidTrench?.adaptations || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+  const endlessTier = Math.max(0, getBestRodIndex(source) - ENDLESS_ROD_START + 1);
+  const byStage = {
+    core: [
+      makeActionMetric(nextRod ? `购买 ${nextRod.name}` : "推进无尽鱼竿", source.gold, nextRodCost, nextRod && source.gold >= nextRodCost ? "金币已够" : "继续捕鱼"),
+      makeActionMetric("积累鱼获库存", getInventoryTotal(source), 80, "找高价窗口", "条"),
+      makeActionMetric("冲刺第一次转生", getMaxOwnedRodIndex(source) + 1, 5, source.ownedRods?.includes(4) ? `可转生 +${calculatePrestigeGain(source)}` : "钻石竿解锁", "阶")
+    ],
+    prestige: [
+      makeActionMetric("转生等级推进", source.prestigeLevel, ASCENSION_UNLOCK_LEVEL, source.prestigeLevel >= ASCENSION_UNLOCK_LEVEL ? "可星图突破" : "继续转生", "级"),
+      makeActionMetric("研究底盘", getResearchTotal(source), 12, "均衡声纳/后勤/商会", "级"),
+      makeActionMetric("自动化节点", autoUnlocked, 3, `${autoUnlocked}/3 解锁`)
+    ],
+    ascension: [
+      makeActionMetric("挑战补齐", getCompletedChallengeCount(source), CHALLENGES.length, "拿永久奖励"),
+      makeActionMetric("星图等级", source.ascensionLevel, STELLAR_UNLOCK_LEVEL, "准备星核", "级"),
+      makeActionMetric("研究总等级", getResearchTotal(source), 20, "压缩回转时间", "级")
+    ],
+    stellar: [
+      makeActionMetric("星核等级", source.stellarLevel, STAR_SEA_UNLOCK_LEVEL, "解锁星海", "级"),
+      makeActionMetric("共振选择", source.stellarResonance ? 1 : 0, 1, source.stellarResonance ? "已选择" : "先定流派"),
+      makeActionMetric("星尘储备", source.stardust, 50, "升级重力/星云/档案")
+    ],
+    starsea: [
+      makeActionMetric("航线首通", getCompletedExpeditionCount(source), VOID_ROUTE_UNLOCK_COUNT, "打开虚空门槛"),
+      makeActionMetric("航迹储备", source.starSea?.traces || 0, VOID_TRACE_UNLOCK, "投资星海模块"),
+      makeActionMetric("远征实力", getExpeditionPower(source), nextRoute?.power || 1, nextRoute ? `目标 ${nextRoute.name}` : "航线已清")
+    ],
+    void: [
+      makeActionMetric("珍珠储备", source.voidTrench?.pearls || 0, EPOCH_PEARL_UNLOCK, "解锁纪元"),
+      makeActionMetric("最高深度", source.voidTrench?.maxDepth || 0, EPOCH_DEPTH_UNLOCK, "提高潜航层数", "层"),
+      makeActionMetric("虚空适应", adaptationTotal, 6, "降低惩罚")
+    ],
+    epoch: [
+      makeActionMetric("纪元等级", source.epochFishery?.level || 0, 3, "稳定重构", "级"),
+      makeActionMetric("生态槽等级", habitatTotal, 9, "建立长期反馈", "级"),
+      makeActionMetric("无尽鱼竿", endlessTier, 5, "压缩高层回转", "阶")
+    ]
+  };
+  return byStage[stageId] || byStage.core;
+}
+
+function getActionPlan(source = state) {
+  const stages = getStageSummary(source);
+  const stage = stages.find(item => item.current) || stages.find(item => !item.done && !item.locked) || stages[stages.length - 1];
+  const guide = getStageGuidance(source).find(item => item.id === stage.id) || getStageGuidance(source)[0];
+  const metrics = getActionPlanMetrics(stage.id, source);
+  const actions = guide.actions.map((text, index) => ({ ...metrics[index], text, primary: index === 0 }));
+  return { stage, focus: guide.focus, actions };
+}
+
+function isAutomationUnlocked(id, source = state) {
+  if (source.ascensionLevel >= 1 || source.stellarLevel >= 1) return true;
+  const level = Number(source.prestigeLevel || 0);
+  if (id === "sell") return level >= AUTO_SELL_UNLOCK_LEVEL;
+  if (id === "rod") return level >= AUTO_ROD_UNLOCK_LEVEL;
+  if (id === "prestige") return level >= AUTO_PRESTIGE_UNLOCK_LEVEL;
+  return false;
+}
+
+function getAutomationUnlockText(id) {
+  if (id === "sell") return `转生 Lv.${AUTO_SELL_UNLOCK_LEVEL}`;
+  if (id === "rod") return `转生 Lv.${AUTO_ROD_UNLOCK_LEVEL}`;
+  return `转生 Lv.${AUTO_PRESTIGE_UNLOCK_LEVEL} 或星图 Lv.1`;
+}
+
+function isChallengeUnlocked(source = state) {
+  return source.prestigeLevel >= CHALLENGE_UNLOCK_LEVEL || source.ascensionLevel >= 1 || source.stellarLevel >= 1;
+}
+
+function getActiveChallenge(source = state) {
+  return CHALLENGES.find(item => item.id === source.activeChallenge) || null;
+}
+
+function getChallengeEffects(source = state) {
+  const challenge = getActiveChallenge(source);
+  const dive = getVoidDiveEffects(source);
+  const penalties = challenge?.penalties || {};
+  return {
+    speedPenalty: Number(penalties.speedPenalty || 0) + dive.speedPenalty,
+    sellMultiplier: Number(penalties.sellMultiplier ?? 1) * dive.sellMultiplier,
+    rarePenalty: Number(penalties.rarePenalty || 0) + dive.rarePenalty
+  };
+}
+
+function getCompletedChallengeBonuses(source = state) {
+  const completed = source.completedChallenges || {};
+  return CHALLENGES.reduce((bonuses, challenge) => {
+    if (!completed[challenge.id]) return bonuses;
+    const effects = challenge.rewardEffects || {};
+    bonuses.speed += Number(effects.speed || 0);
+    bonuses.sell += Number(effects.sell || 0);
+    bonuses.rare += Number(effects.rare || 0);
+    return bonuses;
+  }, { speed: 0, sell: 0, rare: 0 });
+}
+
+function getEndlessRodSpeed(tier) {
+  const scripted = [0.34, 0.29, 0.25, 0.22, 0.20, 0.18, 0.17, 0.16];
+  if (tier <= scripted.length) return scripted[tier - 1];
+  const extra = tier - scripted.length;
+  return Math.max(0.12, scripted[scripted.length - 1] - extra * 0.01);
+}
+
+function getEndlessRodRareBonus(tier) {
+  const base = UPGRADES[UPGRADES.length - 1].rareBonus;
+  const burst = Math.ceil(tier / 2) * 0.18;
+  return Number((base + tier * 0.4 + burst).toFixed(2));
+}
+
+function getEndlessRod(index) {
+  const tier = index - ENDLESS_ROD_START + 1;
+  const cycle = Math.floor((tier - 1) / ENDLESS_ROD_NAMES.length) + 1;
+  const name = ENDLESS_ROD_NAMES[(tier - 1) % ENDLESS_ROD_NAMES.length];
+  const rareBoost = Number((0.18 + tier * 0.03).toFixed(2));
+  const sellBoost = Number((0.08 + tier * 0.015).toFixed(2));
+  const trailBoost = Number((0.05 + tier * 0.01).toFixed(2));
+  return {
+    name: `${name}竿 ${cycle}`,
+    desc: `无尽远航第 ${tier} 阶，明显压缩钓鱼周期并抬高高稀有鱼权重`,
+    cost: Math.floor(UPGRADES[UPGRADES.length - 1].cost * Math.pow(4.2, tier)),
+    speed: getEndlessRodSpeed(tier),
+    rareBonus: getEndlessRodRareBonus(tier),
+    depth: `无尽海域 ${tier}`,
+    unlockFish: ALL_RARITIES,
+    autoUnlock: true,
+    skill: {
+      id: "endless_resonance",
+      name: "无尽共振",
+      desc: `稀有 +${Math.round(rareBoost * 100)}%，售价 +${Math.round(sellBoost * 100)}%，远征/航迹 +${Math.round(trailBoost * 100)}%。`,
+      effects: { rare: rareBoost, sell: sellBoost, trailGain: trailBoost }
+    },
+    endless: true
+  };
+}
+
+function getUpgrade(index) {
+  return UPGRADES[index] || getEndlessRod(index);
+}
+
+function getMaxOwnedRodIndex(source = state) {
+  const rods = Array.isArray(source.ownedRods) ? source.ownedRods : [0];
+  return rods.reduce((max, index) => Math.max(max, Number(index) || 0), 0);
+}
+
+function getBestRodIndex(source = state) {
+  return Math.max(Number(source.bestRodIndex || 0), getMaxOwnedRodIndex(source));
+}
+
+function getVisibleUpgradeIndexes() {
+  const maxOwned = getMaxOwnedRodIndex();
+  const end = maxOwned + FUTURE_ROD_COUNT;
+  const indexes = [];
+  for (let index = 0; index <= Math.min(end, UPGRADES.length - 1); index += 1) indexes.push(index);
+  for (let index = Math.max(UPGRADES.length, maxOwned - 2); index <= end; index += 1) indexes.push(index);
+  return [...new Set(indexes)].filter(index => index >= 0).sort((a, b) => a - b);
+}
+
+function calculatePrestigeScalingBonus(level, linearStep, surgeStep, exponent, pivot = 10) {
+  const safeLevel = Math.max(0, Number(level) || 0);
+  const lateLevels = Math.max(0, safeLevel - pivot);
+  return safeLevel * linearStep + Math.pow(lateLevels, exponent) * surgeStep;
+}
+
+function getPrestigeBonuses(source = state) {
+  const progression = getProgressionBonuses(source);
+  const prestigeLevel = Number(source.prestigeLevel || 0);
+  return {
+    speed: calculatePrestigeScalingBonus(prestigeLevel, 0.05, 0.007, 1.24) + progression.speed,
+    rare: calculatePrestigeScalingBonus(prestigeLevel, 0.03, 0.0055, 1.22) + progression.rare,
+    sell: calculatePrestigeScalingBonus(prestigeLevel, 0.05, 0.008, 1.23) + progression.sell
+  };
+}
+
+function getCurrentRod() {
+  return getUpgrade(state.currentRodIndex) || UPGRADES[0];
+}
+
+function getUnlockedFish(source = state, rod = null) {
+  const rodIndex = Math.max(0, Math.floor(Number(source.currentRodIndex || 0)));
+  const activeRod = rod || getUpgrade(rodIndex) || UPGRADES[0];
+  const unlockedRarities = new Set(activeRod.unlockFish || []);
+  return FISH_TYPES.filter(fish => unlockedRarities.has(fish.rarity));
+}
+
+function getFishDiscoveryProgress(source = state) {
+  const caught = source.fishCaught || {};
+  const unlockedFish = getUnlockedFish(source);
+  const unlockedUnseenFish = unlockedFish.filter(fish => !caught[fish.id]);
+  return {
+    totalDiscovered: FISH_TYPES.filter(fish => caught[fish.id]).length,
+    totalFish: FISH_TYPES.length,
+    unlockedDiscovered: unlockedFish.length - unlockedUnseenFish.length,
+    unlockedTotal: unlockedFish.length,
+    unlockedUnseenFish
+  };
+}
+
+function getDiscoveryBiasMultiplier(fish, source = state, rod = null) {
+  if (!fish || source.fishCaught?.[fish.id]) return 1;
+  const unlocked = getUnlockedFish(source, rod).some(item => item.id === fish.id);
+  return unlocked ? 1 + DISCOVERY_UNSEEN_BIAS : 1;
+}
+
+function isAutoComboUnlocked(source = state) {
+  return Boolean(source.autoComboUnlocked || Number(source.prestigeLevel || 0) >= 20);
+}
+
+function getRodSkillEffects(rod = getCurrentRod(), source = state) {
+  const base = {
+    speed: 0,
+    autoSpeed: 0,
+    rare: 0,
+    sell: 0,
+    offlineHours: 0,
+    baitDrop: 0,
+    trailGain: 0,
+    stardustGain: 0,
+    voidPenaltyReduction: 0,
+    autoComboBoost: 0,
+    rarityWeights: {}
+  };
+  const skill = rod?.skill;
+  if (skill?.effects) {
+    Object.entries(skill.effects).forEach(([key, value]) => {
+      if (key === "rarityWeights") {
+        base.rarityWeights = { ...base.rarityWeights, ...value };
+      } else {
+        base[key] = Number(value || 0);
+      }
+    });
+  }
+  return base;
+}
+
+function getCurrentRodSkillText(rod = getCurrentRod()) {
+  const skill = rod?.skill;
+  return skill ? `技能：${skill.name} · ${skill.desc}` : "技能：暂无";
+}
+
+function getCombinedCatchModifiers(rod = getCurrentRod(), source = state) {
+  const achievement = getAchievementRewardEffects(source);
+  const rodSkill = getRodSkillEffects(rod, source);
+  return {
+    baitRefundChance: achievement.baitRefundChance,
+    doubleCatchChance: achievement.doubleCatchChance,
+    tripleCatchChance: achievement.tripleCatchChance,
+    unseenFishBias: achievement.unseenFishBias,
+    marketLucky: achievement.marketLucky,
+    autoSpeed: achievement.autoSpeed + rodSkill.autoSpeed,
+    autoComboBoost: achievement.autoComboBoost + rodSkill.autoComboBoost,
+    rodSkillAmplify: achievement.rodSkillAmplify
+  };
+}
+
+function formatSpeedSeconds(seconds) {
+  if (seconds < 0.01) {
+    return `${(1 / seconds).toFixed(seconds < 0.001 ? 0 : 1)} 鱼/秒`;
+  }
+  return `${seconds.toFixed(seconds < 1 ? 2 : 1)}s/条`;
+}
+
+function effectiveSpeedSeconds(rod = getCurrentRod()) {
+  const skill = getRodSkillEffects(rod);
+  const combined = getCombinedCatchModifiers(rod);
+  const autoBonus = state.autoFishing ? combined.autoSpeed : 0;
+  const prestigeScale = Math.max(0.01, 1 + getPrestigeBonuses().speed);
+  const achievementScale = getAchievementSpeedMultiplier();
+  const skillScale = Math.max(0.01, 1 + skill.speed);
+  const autoScale = Math.max(0.01, 1 + autoBonus);
+  return rod.speed * (1 + getChallengeEffects().speedPenalty) / prestigeScale / achievementScale / skillScale / autoScale;
+}
+
+function comboRareBonus() {
+  const combined = getCombinedCatchModifiers();
+  if (state.autoFishing && !isAutoComboUnlocked()) return 0;
+  const bonusRate = state.autoFishing ? 0.35 + combined.autoComboBoost : 0.45;
+  const cap = 0.45 + getAchievementRewardEffects().comboBonusCap + combined.autoComboBoost;
+  return Math.min(comboCount / 30 * bonusRate, cap);
+}
+
+function rarityMultiplier(rarity, rareBonus) {
+  if (RARITY_ORDER[rarity] <= 2) return 1;
+  return 1 + rareBonus * (RARITY_ORDER[rarity] - 1) * 2.2;
+}
+
+function loadGame() {
+  const fresh = structuredCloneSafe(DEFAULT_STATE);
+  const savedV2 = localStorage.getItem(SAVE_KEY);
+  if (savedV2) {
+    try {
+      state = migrateState({ ...fresh, ...JSON.parse(savedV2) });
+      return;
+    } catch (error) {
+      console.warn("fish_v2 save is corrupted, trying legacy save", error);
+    }
+  }
+  const oldSave = localStorage.getItem(OLD_SAVE_KEY);
+  if (oldSave) {
+    try {
+      const legacy = JSON.parse(oldSave);
+      state = migrateState({ ...fresh, ...legacy });
+      state.bait = { worm: 5, dough: 0, shrimp_meat: 0, spinner: 0 };
+      saveGame();
+      return;
+    } catch (error) {
+      console.warn("legacy save is corrupted", error);
+    }
+  }
+  state = fresh;
+}
+
+function migrateState(raw) {
+  const fresh = structuredCloneSafe(DEFAULT_STATE);
+  const merged = { ...fresh, ...raw };
+  merged.inventory = { ...fresh.inventory, ...(raw.inventory || {}) };
+  merged.fishCaught = { ...fresh.fishCaught, ...(raw.fishCaught || {}) };
+  merged.bait = { ...fresh.bait, ...(raw.bait || {}) };
+  merged.achievements = { ...fresh.achievements, ...(raw.achievements || {}) };
+  merged.market = {
+    nextRefresh: raw.market?.nextRefresh || 0,
+    prices: raw.market?.prices || {},
+    previous: raw.market?.previous || {}
+  };
+  merged.ownedRods = Array.isArray(raw.ownedRods)
+    ? raw.ownedRods.map(index => Math.max(0, Math.floor(Number(index) || 0)))
+    : [0];
+  merged.ownedRods = [...new Set([0, ...merged.ownedRods])].sort((a, b) => a - b);
+  const requestedRod = Math.max(0, Math.floor(Number(raw.currentRodIndex || 0)));
+  merged.currentRodIndex = merged.ownedRods.includes(requestedRod) ? requestedRod : getMaxOwnedRodIndex(merged);
+  merged.gold = Number(raw.gold || 0);
+  merged.totalCatches = Number(raw.totalCatches || 0);
+  merged.totalSold = Number(raw.totalSold || 0);
+  merged.comboMax = Number(raw.comboMax || 0);
+  merged.prestigeLevel = Number(raw.prestigeLevel || 0);
+  merged.lifetimeCatches = Math.max(Number(raw.lifetimeCatches || 0), merged.totalCatches);
+  merged.lifetimeSold = Math.max(Number(raw.lifetimeSold || 0), merged.totalSold);
+  merged.bestRodIndex = Math.max(Number(raw.bestRodIndex || 0), getMaxOwnedRodIndex(merged));
+  merged.tideEssence = Number(raw.tideEssence || 0);
+  merged.fleetLevel = Number(raw.fleetLevel || 0);
+  merged.research = { ...fresh.research, ...(raw.research || {}) };
+  RESEARCH_TYPES.forEach(item => {
+    merged.research[item.id] = Number(merged.research[item.id] || 0);
+  });
+  merged.ascensionLevel = Number(raw.ascensionLevel || 0);
+  merged.automation = { ...fresh.automation, ...(raw.automation || {}) };
+  merged.autoPrestigeMinGain = Math.max(1, Number(raw.autoPrestigeMinGain || fresh.autoPrestigeMinGain));
+  merged.activeChallenge = CHALLENGES.some(item => item.id === raw.activeChallenge) ? raw.activeChallenge : null;
+  merged.completedChallenges = { ...fresh.completedChallenges, ...(raw.completedChallenges || {}) };
+  merged.stardust = Number(raw.stardust || 0);
+  merged.stellarLevel = Number(raw.stellarLevel || 0);
+  merged.stellarUpgrades = { ...fresh.stellarUpgrades, ...(raw.stellarUpgrades || {}) };
+  STELLAR_UPGRADES.forEach(item => {
+    merged.stellarUpgrades[item.id] = Number(merged.stellarUpgrades[item.id] || 0);
+  });
+  merged.tideRitual = TIDE_RITUALS.some(item => item.id === raw.tideRitual) ? raw.tideRitual : null;
+  merged.activeConstellation = CONSTELLATIONS.some(item => item.id === raw.activeConstellation) ? raw.activeConstellation : null;
+  merged.stellarResonance = STELLAR_RESONANCES.some(item => item.id === raw.stellarResonance) ? raw.stellarResonance : null;
+  const rawStarSea = raw.starSea || {};
+  merged.starSea = {
+    traces: Number(rawStarSea.traces || 0),
+    activeRoute: STAR_SEA_ROUTES.some(item => item.id === rawStarSea.activeRoute) ? rawStarSea.activeRoute : null,
+    completedRoutes: { ...fresh.starSea.completedRoutes, ...(rawStarSea.completedRoutes || {}) },
+    routeRuns: { ...fresh.starSea.routeRuns, ...(rawStarSea.routeRuns || {}) },
+    modules: { ...fresh.starSea.modules, ...(rawStarSea.modules || {}) }
+  };
+  STAR_SEA_ROUTES.forEach(item => {
+    merged.starSea.completedRoutes[item.id] = Boolean(merged.starSea.completedRoutes[item.id]);
+    merged.starSea.routeRuns[item.id] = Number(merged.starSea.routeRuns[item.id] || 0);
+  });
+  STAR_SEA_MODULES.forEach(item => {
+    merged.starSea.modules[item.id] = Number(merged.starSea.modules[item.id] || 0);
+  });
+  const rawVoid = raw.voidTrench || {};
+  const selectedProtocol = VOID_PROTOCOLS.some(item => item.id === rawVoid.selectedProtocol) ? rawVoid.selectedProtocol : fresh.voidTrench.selectedProtocol;
+  const selectedDepth = VOID_DEPTHS.some(item => item.level === Number(rawVoid.selectedDepth)) ? Number(rawVoid.selectedDepth) : fresh.voidTrench.selectedDepth;
+  const activeDive = rawVoid.activeDive || null;
+  const activeProtocol = VOID_PROTOCOLS.some(item => item.id === activeDive?.protocol) ? activeDive.protocol : null;
+  const activeDepth = VOID_DEPTHS.some(item => item.level === Number(activeDive?.depth)) ? Number(activeDive.depth) : null;
+  merged.voidTrench = {
+    pearls: Number(rawVoid.pearls || 0),
+    selectedProtocol,
+    selectedDepth,
+    activeDive: activeProtocol && activeDepth ? { protocol: activeProtocol, depth: activeDepth } : null,
+    maxDepth: Number(rawVoid.maxDepth || 0),
+    completedProtocols: { ...fresh.voidTrench.completedProtocols, ...(rawVoid.completedProtocols || {}) },
+    adaptations: { ...fresh.voidTrench.adaptations, ...(rawVoid.adaptations || {}) }
+  };
+  VOID_PROTOCOLS.forEach(item => {
+    merged.voidTrench.completedProtocols[item.id] = Boolean(merged.voidTrench.completedProtocols[item.id]);
+  });
+  VOID_ADAPTATIONS.forEach(item => {
+    merged.voidTrench.adaptations[item.id] = Number(merged.voidTrench.adaptations[item.id] || 0);
+  });
+  const rawEpoch = raw.epochFishery || {};
+  merged.epochFishery = {
+    amber: Number(rawEpoch.amber || 0),
+    level: Number(rawEpoch.level || 0),
+    habitats: { ...fresh.epochFishery.habitats, ...(rawEpoch.habitats || {}) }
+  };
+  EPOCH_HABITATS.forEach(item => {
+    merged.epochFishery.habitats[item.id] = Number(merged.epochFishery.habitats[item.id] || 0);
+  });
+  merged.autoComboUnlocked = Boolean(raw.autoComboUnlocked || merged.prestigeLevel >= 20);
+  merged.lastSaveTime = Number(raw.lastSaveTime || Date.now());
+  if (!BAIT_TYPES.some(b => b.id === merged.activeBait)) merged.activeBait = null;
+  return merged;
+}
+
+function saveGame() {
+  state.autoComboUnlocked = isAutoComboUnlocked();
+  state.lastSaveTime = Date.now();
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+}
+
+function getWeightedFish(rod, options = {}) {
+  const source = options.source || state;
+  const activeRod = rod || getUpgrade(source.currentRodIndex || 0) || UPGRADES[0];
+  const skill = getRodSkillEffects(activeRod, source);
+  const achievement = getAchievementRewardEffects(source);
+  const rareBonus = Math.max(0, activeRod.rareBonus + getPrestigeBonuses(source).rare + skill.rare + (options.manual || options.autoCombo ? comboRareBonus() : 0) - getChallengeEffects(source).rarePenalty);
+  const activeBait = options.manual ? BAIT_TYPES.find(b => b.id === source.activeBait) : null;
+  const candidates = FISH_TYPES.filter(fish => activeRod.unlockFish.includes(fish.rarity));
+  return candidates.map(fish => {
+    let weight = fish.weight * rarityMultiplier(fish.rarity, rareBonus);
+    if (skill.rarityWeights[fish.rarity]) weight *= skill.rarityWeights[fish.rarity];
+    weight *= getDiscoveryBiasMultiplier(fish, source, activeRod);
+    if (!source.fishCaught?.[fish.id] && achievement.unseenFishBias > 0) weight *= 1 + achievement.unseenFishBias;
+    if (activeBait?.boosts[fish.rarity]) weight *= activeBait.boosts[fish.rarity];
+    return { fish, weight };
+  });
+}
+
+function rollFish(rod, options = {}) {
+  const weighted = getWeightedFish(rod, options);
+  let cursor = Math.random() * weighted.reduce((sum, item) => sum + item.weight, 0);
+  for (const item of weighted) {
+    cursor -= item.weight;
+    if (cursor <= 0) return item.fish;
+  }
+  return weighted[0]?.fish || FISH_TYPES[0];
+}
+
+function fishRollValue(fish) {
+  return fish.minGold + Math.floor(Math.random() * (fish.maxGold - fish.minGold + 1));
+}
+
+function manualCatch() {
+  if (catchCooldown) return;
+  if (state.autoFishing) {
+    state.autoFishing = false;
+    resetCombo();
+  }
+  comboCount += 1;
+  state.comboMax = Math.max(state.comboMax, comboCount);
+  scheduleComboReset();
+  catchFish({ manual: true });
+  startCooldown();
+}
+
+function catchFish(options = {}) {
+  const rod = getCurrentRod();
+  const fish = rollFish(rod, options);
+  const value = fishRollValue(fish);
+  const skill = getRodSkillEffects(rod);
+  const achievement = getAchievementRewardEffects();
+  state.inventory[fish.id] = (state.inventory[fish.id] || 0) + 1;
+  state.fishCaught[fish.id] = true;
+  state.totalCatches += 1;
+  state.lifetimeCatches += 1;
+  consumeBait(options.manual, achievement.baitRefundChance);
+  maybeDropBait(skill.baitDrop);
+  if (options.bonusCatches !== false) {
+    const multiChance = Math.random();
+    const tripleChance = achievement.tripleCatchChance || 0;
+    const doubleChance = achievement.doubleCatchChance || 0;
+    if (multiChance < tripleChance) {
+      catchFish({ ...options, bonusCatches: false });
+      catchFish({ ...options, bonusCatches: false });
+    } else if (multiChance < tripleChance + doubleChance) {
+      catchFish({ ...options, bonusCatches: false });
+    }
+  }
+  showCatch(fish, value);
+  if (value >= 100) spawnGoldPop(value);
+  checkChallengeCompletion();
+  checkAchievements();
+  saveGame();
+  renderAll();
+}
+
+function consumeBait(isManual, refundChance = 0) {
+  if (!isManual || !state.activeBait) return;
+  if (refundChance > 0 && Math.random() < refundChance) return;
+  state.bait[state.activeBait] = Math.max(0, (state.bait[state.activeBait] || 0) - 1);
+  if (state.bait[state.activeBait] <= 0) state.activeBait = null;
+}
+
+function maybeDropBait(extraChance = 0) {
+  if (Math.random() >= 0.05 + extraChance) return;
+  const unlocked = state.currentRodIndex >= 3 ? BAIT_TYPES : BAIT_TYPES.slice(0, state.currentRodIndex >= 1 ? 3 : 2);
+  const bait = unlocked[Math.floor(Math.random() * unlocked.length)];
+  state.bait[bait.id] = (state.bait[bait.id] || 0) + 1;
+  showToast(`获得鱼饵：${bait.icon} ${bait.name} x1`);
+}
+
+function performAutoCatch() {
+  const rod = getCurrentRod();
+  if (!state.autoFishing || !isAutoFishingUnlocked()) return false;
+  if (isAutoComboUnlocked()) {
+    comboCount += 1;
+    state.comboMax = Math.max(state.comboMax, comboCount);
+    scheduleComboReset();
+  } else {
+    resetCombo();
+  }
+  catchFish({ manual: false, autoCombo: isAutoComboUnlocked() });
+  return true;
+}
+
+function getAutoCatchBatchCount(elapsedMs, speedSeconds) {
+  const intervalMs = Math.max(1, Number(speedSeconds || 0) * 1000);
+  const elapsed = Math.max(0, Number(elapsedMs || 0));
+  return Math.min(AUTO_CATCH_MAX_BATCH, Math.floor(elapsed / intervalMs));
+}
+
+function performAutoCatchBatch(count) {
+  const total = Math.max(1, Math.min(AUTO_CATCH_MAX_BATCH, Math.floor(Number(count || 1))));
+  for (let index = 0; index < total; index += 1) {
+    if (!performAutoCatch()) break;
+  }
+}
+
+function startCooldown() {
+  const seconds = effectiveSpeedSeconds();
+  catchCooldown = true;
+  updateCooldownUI(seconds);
+  if (catchTimeoutId) clearTimeout(catchTimeoutId);
+  const startedAt = Date.now();
+  const tick = () => {
+    const elapsedMs = Date.now() - startedAt;
+    const remain = Math.max(0, seconds - elapsedMs / 1000);
+    updateCooldownUI(remain);
+    if (remain > 0) {
+      catchTimeoutId = setTimeout(tick, 80);
+      return;
+    }
+    catchCooldown = false;
+    updateCooldownUI(0);
+    if (state.autoFishing && isAutoFishingUnlocked()) {
+      performAutoCatchBatch(getAutoCatchBatchCount(elapsedMs, seconds));
+      startCooldown();
+    }
+  };
+  catchTimeoutId = setTimeout(tick, 80);
+}
+
+function updateCooldownUI(remain) {
+  const btn = document.getElementById("catchBtn");
+  const text = document.getElementById("cooldownText");
+  btn.classList.toggle("cooldown", catchCooldown);
+  btn.disabled = catchCooldown;
+  text.textContent = catchCooldown ? `冷却中 ${remain.toFixed(1)}s` : "可以钓鱼";
+}
+
+function scheduleComboReset() {
+  if (comboTimerId) clearTimeout(comboTimerId);
+  comboTimerId = setTimeout(resetCombo, COMBO_RESET_MS);
+  updateComboUI();
+}
+
+function resetCombo() {
+  comboCount = 0;
+  if (comboTimerId) clearTimeout(comboTimerId);
+  comboTimerId = null;
+  updateComboUI();
+}
+
+function toggleAuto() {
+  const rod = getCurrentRod();
+  if (!isAutoFishingUnlocked()) return;
+  state.autoFishing = !state.autoFishing;
+  if (state.autoFishing) {
+    if (!catchCooldown) {
+      performAutoCatch();
+      startCooldown();
+    }
+  } else {
+    resetCombo();
+  }
+  saveGame();
+  renderAll();
+}
+
+function buyUpgrade(index) {
+  const upgrade = getUpgrade(index);
+  const cost = getRodCost(index);
+  if (!upgrade || state.ownedRods.includes(index) || state.gold < cost) return;
+  state.gold -= cost;
+  state.ownedRods.push(index);
+  state.ownedRods = [...new Set(state.ownedRods)].sort((a, b) => a - b);
+  state.currentRodIndex = index;
+  state.bestRodIndex = Math.max(state.bestRodIndex || 0, index);
+  clearCooldown();
+  if (state.autoFishing && isAutoFishingUnlocked()) startCooldown();
+  checkChallengeCompletion();
+  checkAchievements();
+  saveGame();
+  renderAll();
+}
+
+function buyNextAffordableRod() {
+  const nextIndex = getMaxOwnedRodIndex() + 1;
+  const nextUpgrade = getUpgrade(nextIndex);
+  const cost = getRodCost(nextIndex);
+  if (!nextUpgrade || state.gold < cost) return false;
+  buyUpgrade(nextIndex);
+  return true;
+}
+
+function equipRod(index) {
+  if (!state.ownedRods.includes(index)) return;
+  state.currentRodIndex = index;
+  if (!isAutoFishingUnlocked()) state.autoFishing = false;
+  clearCooldown();
+  if (state.autoFishing) startCooldown();
+  saveGame();
+  renderAll();
+}
+
+function clearCooldown() {
+  if (catchTimeoutId) clearTimeout(catchTimeoutId);
+  catchTimeoutId = null;
+  catchCooldown = false;
+  updateCooldownUI(0);
+}
+
+function selectBait(id) {
+  if ((state.bait[id] || 0) <= 0) return;
+  state.activeBait = state.activeBait === id ? null : id;
+  saveGame();
+  renderAll();
+}
+
+function buyBait(id) {
+  const bait = BAIT_TYPES.find(item => item.id === id);
+  if (!bait || state.gold < bait.cost) return;
+  state.gold -= bait.cost;
+  state.bait[id] = (state.bait[id] || 0) + 1;
+  showToast(`购买 ${bait.icon} ${bait.name} x1`);
+  saveGame();
+  renderAll();
+}
+
+function refreshMarket(force = false) {
+  const now = Date.now();
+  if (!force && state.market.nextRefresh > now && Object.keys(state.market.prices).length) return;
+  const previous = { ...state.market.prices };
+  const prices = {};
+  const achievement = getAchievementRewardEffects();
+  FISH_TYPES.forEach(fish => {
+    prices[fish.id] = Number((0.6 + Math.random() * 0.8 + (achievement.marketLucky || 0)).toFixed(2));
+  });
+  state.market = { previous, prices, nextRefresh: now + MARKET_REFRESH_MS };
+  saveGame();
+}
+
+function getMarketPrice(fish) {
+  const multiplier = state.market.prices[fish.id] || 1;
+  const achievement = getAchievementRewardEffects();
+  const cosmicBonus = fish.rarity === "cosmic" ? achievement.cosmicSell || 0 : 0;
+  const sellMultiplierScale = 1 + getHighLayerBonuses().sellMultiplier + achievement.sellMultiplier;
+  return Math.floor(averageBasePrice(fish) * multiplier * (1 + getPrestigeBonuses().sell + cosmicBonus) * sellMultiplierScale * getRareSellMultiplier(fish) * getChallengeEffects().sellMultiplier);
+}
+
+function sellAll(options = {}) {
+  let totalGold = 0;
+  let totalCount = 0;
+  Object.entries(state.inventory).forEach(([fishId, count]) => {
+    const fish = FISH_TYPES.find(item => item.id === fishId);
+    if (!fish || count <= 0) return;
+    totalGold += getMarketPrice(fish) * count;
+    totalCount += count;
+  });
+  if (totalGold <= 0) return;
+  state.gold += totalGold;
+  state.totalSold += totalCount;
+  state.lifetimeSold += totalCount;
+  state.inventory = {};
+  if (!options.silent) showToast(`鱼市成交：+${formatNumber(totalGold)} 金币`);
+  checkChallengeCompletion();
+  checkAchievements();
+  saveGame();
+  renderAll();
+}
+
+function checkAchievements() {
+  let changed = false;
+  ACHIEVEMENTS.forEach(achievement => {
+    if (state.achievements[achievement.id] || !achievement.check(state)) return;
+    state.achievements[achievement.id] = true;
+    state.gold += achievement.reward;
+    changed = true;
+    showToast(`成就解锁：${achievement.icon} ${achievement.name} +${formatNumber(achievement.reward)} 金币`);
+  });
+  if (changed) saveGame();
+}
+
+function canPrestige() {
+  return state.ownedRods.includes(4) && state.prestigeLevel < PRESTIGE_CAP;
+}
+
+function calculatePrestigeGain(source = state) {
+  if (!source.ownedRods?.includes(4) || source.prestigeLevel >= PRESTIGE_CAP) return 0;
+  const rodBonus = Math.max(0, getMaxOwnedRodIndex(source) - 4);
+  const catchBonus = Math.max(0, Math.floor(Math.log10(Math.max(1, source.totalCatches)) / 2));
+  return Math.min(1 + rodBonus + catchBonus, PRESTIGE_CAP - source.prestigeLevel);
+}
+
+function calculateEssenceGain(gain = calculatePrestigeGain()) {
+  if (gain <= 0) return 0;
+  const depthBonus = 1 + Math.floor(getMaxOwnedRodIndex() / 3);
+  return gain * depthBonus * 5 + state.ascensionLevel * 25;
+}
+
+function canAscend() {
+  return state.prestigeLevel >= ASCENSION_UNLOCK_LEVEL;
+}
+
+function doPrestige(options = {}) {
+  if (!canPrestige()) return;
+  const gain = calculatePrestigeGain();
+  const essenceGain = calculateEssenceGain(gain);
+  const ok = options.auto || confirm(`确定转生吗？本次获得 ${gain} 转生等级和 ${essenceGain} 潮汐精华，会重置金币、鱼竿、鱼获、鱼饵和普通统计。`);
+  if (!ok) return;
+  const nextPrestigeLevel = Math.min(PRESTIGE_CAP, state.prestigeLevel + gain);
+  const restoreAutoFishing = isAutoFishingUnlocked(state);
+  resetStateWithCarry(PRESTIGE_CARRY_FIELDS, {
+    prestigeLevel: nextPrestigeLevel,
+    bestRodIndex: getBestRodIndex(),
+    tideEssence: state.tideEssence + essenceGain,
+    autoComboUnlocked: state.autoComboUnlocked || nextPrestigeLevel >= 20,
+    autoFishing: restoreAutoFishing
+  });
+  resetCombo();
+  clearCooldown();
+  refreshMarket(true);
+  showToast(`${options.auto ? "自动" : ""}转生成功：Lv.${state.prestigeLevel}，潮汐精华 +${essenceGain}`);
+  checkAchievements();
+  saveGame();
+  renderAll();
+}
+
+function upgradeFleet() {
+  if (state.prestigeLevel < FLEET_UNLOCK_LEVEL) return;
+  const cost = getFleetCost();
+  if (state.tideEssence < cost) return;
+  state.tideEssence -= cost;
+  state.fleetLevel += 1;
+  showToast(`船队升级：Lv.${state.fleetLevel}`);
+  checkAchievements();
+  saveGame();
+  renderAll();
+}
+
+function upgradeResearch(id) {
+  if (state.prestigeLevel < RESEARCH_UNLOCK_LEVEL) return;
+  const cost = getResearchCost(id);
+  if (state.tideEssence < cost) return;
+  state.tideEssence -= cost;
+  state.research[id] = getResearchLevel(id) + 1;
+  showToast(`研究升级：${RESEARCH_TYPES.find(item => item.id === id)?.name || id}`);
+  checkAchievements();
+  saveGame();
+  renderAll();
+}
+
+function doAscension() {
+  if (!canAscend()) return;
+  const ok = confirm("确定进行星图突破吗？会重置普通转生等级、潮汐精华、船队和研究，获得永久星图加成。");
+  if (!ok) return;
+  resetStateWithCarry(ASCENSION_CARRY_FIELDS, {
+    bestRodIndex: getBestRodIndex(),
+    ascensionLevel: state.ascensionLevel + 1
+  });
+  resetCombo();
+  clearCooldown();
+  refreshMarket(true);
+  showToast(`星图突破成功：Lv.${state.ascensionLevel}`);
+  checkAchievements();
+  saveGame();
+  renderAll();
+}
+
+function canStellarReset() {
+  return state.ascensionLevel >= STELLAR_UNLOCK_LEVEL;
+}
+
+function calculateStardustGain() {
+  if (!canStellarReset()) return 0;
+  const catchBonus = Math.max(0, Math.floor(Math.log10(Math.max(1, state.lifetimeCatches)) / 2));
+  const base = state.ascensionLevel + getCompletedChallengeCount() + catchBonus;
+  return Math.max(1, Math.floor(base * 10 * (1 + getHighLayerBonuses().stardustGain)));
+}
+
+function doStellarReset() {
+  if (!canStellarReset()) return;
+  const gain = calculateStardustGain();
+  const ok = confirm(`进行星核凝聚吗？获得 ${gain} 星尘，重置星图及以下层级。`);
+  if (!ok) return;
+  resetStateWithCarry(STELLAR_CARRY_FIELDS, {
+    bestRodIndex: getBestRodIndex(),
+    stardust: state.stardust + gain,
+    stellarLevel: state.stellarLevel + 1
+  });
+  resetCombo();
+  clearCooldown();
+  refreshMarket(true);
+  showToast(`星核凝聚成功：星尘 +${gain}`);
+  saveGame();
+  renderAll();
+}
+
+function upgradeStellar(id) {
+  const cost = getStellarCost(id);
+  if (state.stardust < cost) return;
+  state.stardust -= cost;
+  state.stellarUpgrades[id] = getStellarUpgradeLevel(id) + 1;
+  showToast(`星核升级：${STELLAR_UPGRADES.find(item => item.id === id)?.name || id}`);
+  saveGame();
+  renderAll();
+}
+
+function selectTideRitual(id) {
+  const ritual = TIDE_RITUALS.find(item => item.id === id);
+  if (!ritual || state.prestigeLevel < FLEET_UNLOCK_LEVEL || state.tideEssence < ritual.cost) return;
+  state.tideEssence -= ritual.cost;
+  state.tideRitual = id;
+  showToast(`潮汐仪式：${ritual.name}`);
+  saveGame();
+  renderAll();
+}
+
+function selectConstellation(id) {
+  const constellation = CONSTELLATIONS.find(item => item.id === id);
+  if (!constellation || state.ascensionLevel < 1 && state.stellarLevel < 1) return;
+  state.activeConstellation = id;
+  showToast(`星座航线：${constellation.name}`);
+  saveGame();
+  renderAll();
+}
+
+function selectStellarResonance(id) {
+  const resonance = STELLAR_RESONANCES.find(item => item.id === id);
+  if (!resonance || state.stellarLevel < 1 && state.stardust <= 0) return;
+  state.stellarResonance = id;
+  showToast(`星核共振：${resonance.name}`);
+  saveGame();
+  renderAll();
+}
+
+function startExpedition(id) {
+  if (!isStarSeaUnlocked() || state.starSea.activeRoute) return;
+  const route = STAR_SEA_ROUTES.find(item => item.id === id);
+  if (!route || state.stardust < route.startCost) return;
+  state.stardust -= route.startCost;
+  state.starSea.activeRoute = id;
+  showToast(`星海远征启动：${route.name}`);
+  saveGame();
+  renderAll();
+}
+
+function completeExpedition() {
+  const route = getActiveExpeditionRoute();
+  if (!route || getExpeditionPower() < route.power || state.stardust < route.finishCost) return;
+  const firstClear = !state.starSea.completedRoutes[route.id];
+  const rewardBase = route.trailReward + (firstClear ? route.firstBonus : 0);
+  const reward = Math.max(1, Math.floor(rewardBase * 2 * (1 + getHighLayerBonuses().trailGain)));
+  state.stardust -= route.finishCost;
+  state.starSea.traces += reward;
+  state.starSea.completedRoutes[route.id] = true;
+  state.starSea.routeRuns[route.id] = getRouteRunCount(route.id) + 1;
+  state.starSea.activeRoute = null;
+  showToast(`远征完成：航迹 +${reward}`);
+  saveGame();
+  renderAll();
+}
+
+function cancelExpedition() {
+  if (!state.starSea.activeRoute) return;
+  state.starSea.activeRoute = null;
+  saveGame();
+  renderAll();
+}
+
+function upgradeStarSeaModule(id) {
+  if (!isStarSeaUnlocked()) return;
+  const cost = getStarSeaModuleCost(id);
+  if (state.starSea.traces < cost) return;
+  state.starSea.traces -= cost;
+  state.starSea.modules[id] = getStarSeaModuleLevel(id) + 1;
+  showToast(`星海模块升级：${STAR_SEA_MODULES.find(item => item.id === id)?.name || id}`);
+  saveGame();
+  renderAll();
+}
+
+function selectVoidProtocol(id) {
+  if (!isVoidUnlocked() || state.voidTrench.activeDive || !VOID_PROTOCOLS.some(item => item.id === id)) return;
+  state.voidTrench.selectedProtocol = id;
+  saveGame();
+  renderAll();
+}
+
+function selectVoidDepth(level) {
+  if (!isVoidUnlocked() || state.voidTrench.activeDive || !VOID_DEPTHS.some(item => item.level === Number(level))) return;
+  state.voidTrench.selectedDepth = Number(level);
+  saveGame();
+  renderAll();
+}
+
+function startVoidDive() {
+  if (!isVoidUnlocked() || state.voidTrench.activeDive) return;
+  const protocol = getVoidProtocol(state.voidTrench.selectedProtocol);
+  const depth = getVoidDepth(state.voidTrench.selectedDepth);
+  const ok = confirm(`开始 ${protocol.name} / ${depth.name} 吗？会重置星图及以下层级，保留星核、星海、虚空和纪元资源。`);
+  if (!ok) return;
+  const voidState = { ...structuredCloneSafe(state.voidTrench), activeDive: { protocol: protocol.id, depth: depth.level } };
+  resetStateWithCarry(VOID_DIVE_CARRY_FIELDS, {
+    bestRodIndex: getBestRodIndex(),
+    voidTrench: voidState
+  });
+  resetCombo();
+  clearCooldown();
+  refreshMarket(true);
+  showToast(`虚空潜航开始：${protocol.name} / ${depth.name}`);
+  saveGame();
+  renderAll();
+}
+
+function completeVoidDive() {
+  const dive = state.voidTrench.activeDive;
+  if (!dive || getVoidDiveProgress() < getVoidDiveTarget(dive)) return;
+  const protocol = getVoidProtocol(dive.protocol);
+  const depth = getVoidDepth(dive.depth);
+  const gain = Math.max(1, Math.floor((2 + depth.level) * 2 * protocol.multiplier * depth.multiplier * (1 + getHighLayerBonuses().pearlGain)));
+  state.voidTrench.pearls += gain;
+  state.voidTrench.maxDepth = Math.max(state.voidTrench.maxDepth, depth.level);
+  state.voidTrench.completedProtocols[protocol.id] = true;
+  state.voidTrench.activeDive = null;
+  showToast(`虚空潜航完成：珍珠 +${gain}`);
+  saveGame();
+  renderAll();
+}
+
+function upgradeVoidAdaptation(id) {
+  if (!isVoidUnlocked()) return;
+  const cost = getVoidAdaptationCost(id);
+  if (state.voidTrench.pearls < cost) return;
+  state.voidTrench.pearls -= cost;
+  state.voidTrench.adaptations[id] = getVoidAdaptationLevel(id) + 1;
+  showToast(`虚空适应升级：${VOID_ADAPTATIONS.find(item => item.id === id)?.name || id}`);
+  saveGame();
+  renderAll();
+}
+
+function calculateEpochAmberGain() {
+  if (!isEpochUnlocked()) return 0;
+  const routeScore = getCompletedExpeditionCount() * 2;
+  const pearlScore = Math.floor(state.voidTrench.pearls / 2);
+  const depthScore = state.voidTrench.maxDepth * 2;
+  return Math.max(1, Math.floor(((state.stellarLevel + routeScore + pearlScore + depthScore) / 3) * 2));
+}
+
+function doEpochReset() {
+  if (!isEpochUnlocked()) return;
+  const gain = calculateEpochAmberGain();
+  const ok = confirm(`进行纪元重构吗？获得 ${gain} 纪元琥珀，重置星核、星海和虚空层。`);
+  if (!ok) return;
+  const epochState = {
+    ...structuredCloneSafe(state.epochFishery),
+    amber: state.epochFishery.amber + gain,
+    level: state.epochFishery.level + 1
+  };
+  resetStateWithCarry(EPOCH_RESET_CARRY_FIELDS, {
+    bestRodIndex: getBestRodIndex(),
+    epochFishery: epochState
+  });
+  resetCombo();
+  clearCooldown();
+  refreshMarket(true);
+  showToast(`纪元重构完成：琥珀 +${gain}`);
+  saveGame();
+  renderAll();
+}
+
+function upgradeEpochHabitat(id) {
+  if (!isEpochUnlocked() && state.epochFishery.level <= 0) return;
+  const cost = getEpochHabitatCost(id);
+  if (state.epochFishery.amber < cost) return;
+  state.epochFishery.amber -= cost;
+  state.epochFishery.habitats[id] = getEpochHabitatLevel(id) + 1;
+  showToast(`生态槽升级：${EPOCH_HABITATS.find(item => item.id === id)?.name || id}`);
+  saveGame();
+  renderAll();
+}
+
+function toggleAutomation(id) {
+  if (!isAutomationUnlocked(id)) return;
+  state.automation[id] = !state.automation[id];
+  saveGame();
+  renderAll();
+}
+
+function adjustAutoPrestigeThreshold(delta) {
+  state.autoPrestigeMinGain = clamp(state.autoPrestigeMinGain + delta, 1, PRESTIGE_CAP);
+  saveGame();
+  renderAll();
+}
+
+function runAutomation() {
+  if (state.automation.sell && isAutomationUnlocked("sell")) sellAll({ silent: true });
+  if (state.automation.rod && isAutomationUnlocked("rod")) buyNextAffordableRod();
+  const shouldPrestige = state.automation.prestige &&
+    isAutomationUnlocked("prestige") &&
+    !state.activeChallenge &&
+    canPrestige() &&
+    calculatePrestigeGain() >= state.autoPrestigeMinGain;
+  if (shouldPrestige) doPrestige({ auto: true });
+}
+
+function startChallenge(id) {
+  if (!isChallengeUnlocked() || state.completedChallenges[id]) return;
+  const challenge = CHALLENGES.find(item => item.id === id);
+  if (!challenge) return;
+  const ok = confirm(`开始 ${challenge.name} 吗？会重置当前普通轮次并施加限制。`);
+  if (!ok) return;
+  resetStateWithCarry(CHALLENGE_CARRY_FIELDS, {
+    bestRodIndex: getBestRodIndex(),
+    activeChallenge: id
+  });
+  resetCombo();
+  clearCooldown();
+  refreshMarket(true);
+  saveGame();
+  renderAll();
+}
+
+function leaveChallenge() {
+  if (!state.activeChallenge) return;
+  state.activeChallenge = null;
+  saveGame();
+  renderAll();
+}
+
+function checkChallengeCompletion() {
+  const challenge = getActiveChallenge();
+  if (!challenge || state.completedChallenges[challenge.id] || !challenge.complete(state)) return;
+  state.completedChallenges[challenge.id] = true;
+  state.activeChallenge = null;
+  showToast(`挑战完成：${challenge.name}`);
+  saveGame();
+}
+
+function formatDuration(ms) {
+  const hours = Math.floor(ms / 3600000);
+  const mins = Math.floor((ms % 3600000) / 60000);
+  return hours > 0 ? `${hours} 小时 ${mins} 分钟` : `${mins} 分钟`;
+}
+
+function getOfflineRewardElapsed(elapsed) {
+  const maxHours = OFFLINE_BASE_HOURS + state.prestigeLevel * OFFLINE_PRESTIGE_HOUR_BONUS + getProgressionBonuses().offlineHours;
+  return Math.min(elapsed, maxHours * 3600000);
+}
+
+function applyOfflineCatchBatch(rod, catches, result) {
+  const weighted = getWeightedFish(rod, { manual: false });
+  const totalWeight = weighted.reduce((sum, item) => sum + item.weight, 0);
+  const batches = weighted.map(item => {
+    const expected = catches * item.weight / totalWeight;
+    return { fish: item.fish, count: Math.floor(expected), fraction: expected % 1 };
+  });
+  let assigned = batches.reduce((sum, item) => sum + item.count, 0);
+  while (assigned < catches) {
+    const fractionSum = batches.reduce((sum, item) => sum + item.fraction, 0);
+    const useEvenShare = fractionSum <= 0;
+    const fractionalWeight = useEvenShare ? batches.length : fractionSum;
+    let cursor = Math.random() * fractionalWeight;
+    const picked = batches.find(item => {
+      cursor -= useEvenShare ? 1 : item.fraction;
+      return cursor <= 0;
+    }) || batches[0];
+    picked.count += 1;
+    assigned += 1;
+  }
+  batches.forEach(item => {
+    const count = item.count;
+    if (count <= 0) return;
+    result.gold += Math.floor(averageBasePrice(item.fish) * count);
+    result.fish[item.fish.id] = (result.fish[item.fish.id] || 0) + count;
+    state.inventory[item.fish.id] = (state.inventory[item.fish.id] || 0) + count;
+    state.fishCaught[item.fish.id] = true;
+  });
+}
+
+function calcOfflineEarnings() {
+  const elapsed = Date.now() - state.lastSaveTime;
+  if (elapsed < 10000) return null;
+  const rod = getCurrentRod();
+  const rewardElapsed = getOfflineRewardElapsed(elapsed);
+  const achievement = getAchievementRewardEffects();
+  const catchMultiplier = 1 + (achievement.offlineCatchMultiplier || 0);
+  const catches = Math.floor(rewardElapsed / (effectiveSpeedSeconds(rod) * 1000) * catchMultiplier);
+  if (catches <= 0) return null;
+  const result = { elapsed, rewardElapsed, catches, gold: 0, fish: {} };
+  applyOfflineCatchBatch(rod, catches, result);
+  if (achievement.offlineCritChance > 0 && Math.random() < achievement.offlineCritChance) {
+    result.gold = Math.floor(result.gold * 1.5);
+    result.crit = true;
+  }
+  state.totalCatches += catches;
+  state.lifetimeCatches += catches;
+  checkAchievements();
+  saveGame();
+  return result;
+}
+
+function showOfflinePopup(earnings) {
+  const capped = earnings.rewardElapsed < earnings.elapsed ? `，本次结算 ${formatDuration(earnings.rewardElapsed)}` : "";
+  document.getElementById("offlineTime").textContent = `离开 ${formatDuration(earnings.elapsed)}${capped}`;
+  document.getElementById("offlineGold").textContent = `鱼获估值 +${formatNumber(earnings.gold)} · ${formatNumber(earnings.catches)} 次${earnings.crit ? " · 暴击结算" : ""}`;
+  document.getElementById("offlineFishList").innerHTML = Object.entries(earnings.fish).map(([id, count]) => {
+    const fish = FISH_TYPES.find(item => item.id === id);
+    return fish ? `<div>${fish.icon} ${fish.name} x${count}</div>` : "";
+  }).join("");
+  document.getElementById("offlinePopup").classList.remove("hidden");
+}
+
+function closeOfflinePopup() {
+  document.getElementById("offlinePopup").classList.add("hidden");
+}
+
+function showCatch(fish, value) {
+  const el = document.getElementById("lastCatch");
+  el.innerHTML = `<span class="fish-icon">${fish.icon}</span><span class="fish-name">${fish.name}</span><span class="rarity-tag rarity-${fish.rarity}">${RARITY_LABELS[fish.rarity]}</span><span class="fish-value">估值 +${formatNumber(value)}</span>`;
+  el.classList.remove("pop");
+  void el.offsetWidth;
+  el.classList.add("pop");
+}
+
+function triggerFlash(rarity) {
+  const colors = {
+    rare: "rgba(116, 167, 255, 0.34)",
+    epic: "rgba(212, 134, 255, 0.38)",
+    legendary: "rgba(255, 173, 66, 0.42)",
+    mythic: "rgba(255, 93, 143, 0.48)",
+    ancient: "rgba(45, 212, 191, 0.42)",
+    celestial: "rgba(129, 140, 248, 0.48)",
+    cosmic: "rgba(240, 171, 252, 0.5)"
+  };
+  const flash = document.createElement("div");
+  flash.className = "screen-flash";
+  flash.style.background = colors[rarity] || "rgba(255,255,255,0.2)";
+  document.body.appendChild(flash);
+  setTimeout(() => flash.remove(), 700);
+}
+
+function spawnGoldPop(value) {
+  const pop = document.createElement("div");
+  pop.className = "gold-pop";
+  pop.textContent = `+${formatNumber(value)}`;
+  pop.style.left = `${35 + Math.random() * 30}%`;
+  pop.style.top = `${42 + Math.random() * 10}%`;
+  document.body.appendChild(pop);
+  setTimeout(() => pop.remove(), 1300);
+}
+
+function showToast(message) {
+  const oldToast = document.querySelector(".toast");
+  if (oldToast) oldToast.remove();
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
+  toast.setAttribute("aria-atomic", "true");
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+function updateComboUI() {
+  const el = document.getElementById("comboDisplay");
+  const bonus = Math.round(comboRareBonus() * 100);
+  el.className = "combo-display";
+  if (comboCount <= 0) {
+    if (state.autoFishing && !isAutoComboUnlocked()) {
+      el.textContent = "自动钓鱼中，连击暂停";
+    } else if (state.autoFishing) {
+      el.textContent = "自动连击待启动";
+    } else {
+      el.textContent = "";
+    }
+    return;
+  }
+  if (comboCount >= 50) el.classList.add("ultra");
+  else if (comboCount >= 15) el.classList.add("fire");
+  el.textContent = `${comboCount} 连击，稀有概率 +${bonus}%`;
+}
+
+function renderAll() {
+  refreshMarket();
+  const rod = getCurrentRod();
+  const bonuses = getPrestigeBonuses();
+  const progression = getProgressionBonuses();
+  const highLayer = getHighLayerBonuses();
+  const displayedSpeedBonus = (1 + bonuses.speed) * getAchievementSpeedMultiplier() - 1;
+  state.autoComboUnlocked = isAutoComboUnlocked();
+  document.getElementById("goldDisplay").textContent = formatNumber(state.gold);
+  document.getElementById("prestigeDisplay").textContent = `Lv.${state.prestigeLevel}/${PRESTIGE_CAP}`;
+  document.getElementById("depthDisplay").textContent = rod.depth;
+  document.getElementById("rodDisplay").textContent = rod.name;
+  document.getElementById("rodSkillDisplay").textContent = getCurrentRodSkillText(rod);
+  document.getElementById("totalCatches").textContent = formatNumber(state.totalCatches);
+  document.getElementById("catchSpeed").textContent = formatSpeedSeconds(effectiveSpeedSeconds(rod));
+  document.getElementById("rareChance").textContent = `+${Math.round((rod.rareBonus + bonuses.rare) * 100)}%`;
+  document.getElementById("tierDisplay").textContent = `${getBestRodIndex() + 1}阶`;
+  document.getElementById("speedBonus").textContent = `+${Math.round(displayedSpeedBonus * 100)}%`;
+  document.getElementById("prestigeRareBonus").textContent = `+${Math.round(bonuses.rare * 100)}%`;
+  document.getElementById("sellBonus").textContent = `+${Math.round(bonuses.sell * 100)}%`;
+  renderOverviewSystems(progression, highLayer);
+  renderActionPlan();
+  document.getElementById("prestigeBonusText").textContent = state.prestigeLevel ? `Lv.${state.prestigeLevel}/${PRESTIGE_CAP} · 星图${state.ascensionLevel}` : "钻石竿后解锁";
+  document.getElementById("prestigeGainNote").textContent = canAscend()
+    ? "转生已达上限，进行星图突破开启下一层循环。"
+    : canPrestige()
+      ? `本次转生可获得 ${calculatePrestigeGain()} 等级和 ${calculateEssenceGain()} 潮汐精华。`
+      : "购买钻石竿后可转生，高阶鱼竿会提高本轮转生收益。";
+  renderAuto();
+  renderUpgrades();
+  renderBait();
+  renderMarket();
+  renderProgressionSystems();
+  renderAutomationSystems();
+  renderStellarSystems();
+  renderStagePlaySystems();
+  renderPostStellarSystems();
+  renderInventory();
+  renderVoyageGoals();
+  renderChallengeSystems();
+  renderAchievements();
+  updateComboUI();
+  updateTabVisibility();
+}
+
+function renderActionPlan() {
+  const plan = getActionPlan();
+  document.getElementById("actionPlanStage").textContent = plan.stage.name;
+  document.getElementById("actionPlanList").innerHTML = plan.actions.map(action => `
+    <div class="action-plan-item ${action.primary ? "primary" : ""}">
+      <div class="action-plan-top">
+        <strong>${action.label}</strong>
+        <span class="action-plan-tag">${action.status}</span>
+      </div>
+      <div class="desc">${action.text}</div>
+      <div class="goal-bar"><span class="goal-fill" style="width:${action.percent}%"></span></div>
+      <div class="action-plan-meta">
+        <span>${formatNumber(action.current)}/${formatNumber(action.target)}${action.unit}</span>
+        <span>${Math.round(action.percent)}%</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderAuto() {
+  const rod = getCurrentRod();
+  const unlocked = isAutoFishingUnlocked();
+  document.getElementById("autoRow").classList.toggle("locked", !unlocked);
+  document.getElementById("unlockHint").style.display = unlocked ? "none" : "";
+  document.getElementById("autoToggle").classList.toggle("active", state.autoFishing);
+}
+
+// ===== Tab & Overview UI =====
+let activeLeftTab = "equip";
+
+function switchLeftTab(tabId) {
+  const btns = document.querySelectorAll(".left-tab-btn");
+  const panes = document.querySelectorAll(".tab-pane");
+  const target = document.querySelector(`.left-tab-btn[data-tab="${tabId}"]`);
+  if (target && target.classList.contains("locked")) {
+    const hints = { stellar: "需要转生 Lv.1 解锁", abyss: "需要更高航迹门槛解锁" };
+    showToast(hints[tabId] || "尚未解锁");
+    return;
+  }
+  activeLeftTab = tabId;
+  btns.forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+  panes.forEach(p => p.classList.toggle("active", p.dataset.tab === tabId));
+}
+
+function updateTabVisibility() {
+  const pl = state.prestigeLevel || 0;
+  const stellarBtn = document.querySelector('.left-tab-btn[data-tab="stellar"]');
+  const abyssBtn = document.querySelector('.left-tab-btn[data-tab="abyss"]');
+  if (stellarBtn) stellarBtn.classList.toggle("locked", pl < 1);
+  if (abyssBtn) {
+    abyssBtn.classList.toggle("locked", !isVoidUnlocked());
+  }
+}
+
+function toggleOverview() {
+  const grid = document.getElementById("overviewGrid");
+  const btn = document.getElementById("overviewToggle");
+  const collapsed = grid.classList.toggle("collapsed");
+  btn.classList.toggle("expanded", !collapsed);
+  if (!collapsed) {
+    grid.style.maxHeight = grid.scrollHeight + "px";
+    grid.style.opacity = "1";
+    grid.addEventListener("transitionend", function handler() {
+      grid.style.maxHeight = "none";
+      grid.removeEventListener("transitionend", handler);
+    });
+  } else {
+    grid.style.maxHeight = grid.scrollHeight + "px";
+    requestAnimationFrame(() => {
+      grid.style.maxHeight = "0";
+      grid.style.opacity = "0";
+    });
+  }
+}
+
+function renderOverviewSystems(progression = getProgressionBonuses(), highLayer = getHighLayerBonuses()) {
+  const stageSummary = getStageSummary();
+  const stageGuidance = getStageGuidance();
+  const guidanceById = Object.fromEntries(stageGuidance.map(item => [item.id, item]));
+  const challengeEffects = getChallengeEffects();
+  const activeRoute = getActiveExpeditionRoute();
+  const activeDive = state.voidTrench.activeDive;
+  const totalOfflineHours = OFFLINE_BASE_HOURS + state.prestigeLevel * OFFLINE_PRESTIGE_HOUR_BONUS + progression.offlineHours;
+  const achievementSpeedBonus = getAchievementSpeedMultiplier() - 1;
+  const displayedDerivedSpeedBonus = (1 + progression.speed) * (1 + achievementSpeedBonus) - 1;
+  const totalAutomation = Object.values(state.automation || {}).filter(Boolean).length;
+  const currentStage = stageSummary.find(item => item.current) ||
+    stageSummary.find(item => !item.done && !item.locked) ||
+    stageSummary[stageSummary.length - 1];
+  const currentGuide = guidanceById[currentStage?.id];
+  document.getElementById("stageOverviewText").textContent = stageSummary.find(item => item.current)?.name || "长期经营";
+  document.getElementById("resourceRail").innerHTML = [
+    { label: "金币", value: formatNumber(state.gold), meta: `鱼市库存 ${formatNumber(getInventoryTotal())}` },
+    { label: "潮汐精华", value: formatNumber(state.tideEssence), meta: `船队 ${formatNumber(state.fleetLevel)} / 研究 ${formatNumber(getResearchTotal())}` },
+    { label: "星尘", value: formatNumber(state.stardust), meta: `星核 Lv.${formatNumber(state.stellarLevel)}` },
+    { label: "航迹", value: formatNumber(state.starSea.traces), meta: `远征 ${formatNumber(getCompletedExpeditionCount())}/${STAR_SEA_ROUTES.length}` },
+    { label: "虚空珍珠", value: formatNumber(state.voidTrench.pearls), meta: `深度 ${formatNumber(state.voidTrench.maxDepth)}` },
+    { label: "纪元琥珀", value: formatNumber(state.epochFishery.amber), meta: `纪元 Lv.${formatNumber(state.epochFishery.level)}` }
+  ].map(item => `<div class="resource-chip"><span class="label">${item.label}</span><b class="value">${item.value}</b><span class="meta">${item.meta}</span></div>`).join("");
+  document.getElementById("stageMap").innerHTML = stageSummary.map(item => {
+    const guide = guidanceById[item.id];
+    const classes = ["stage-card"];
+    if (item.current) classes.push("current");
+    if (item.done) classes.push("done");
+    if (item.locked) classes.push("locked");
+    return `<div class="${classes.join(" ")}">
+      <span class="step">${item.step}</span>
+      <span class="name">${item.name}</span>
+      <span class="metric">${item.metric}</span>
+      <span class="hint">${item.hint}</span>
+      <span class="guide-line"><b>核心</b> ${guide.focus}</span>
+      <span class="guide-line"><b>关注</b> ${guide.resources}</span>
+      <span class="guide-line"><b>毕业</b> ${guide.graduateWhen}</span>
+      <div class="guide-actions">${guide.actions.slice(0, 2).map(action => `<span>· ${action}</span>`).join("")}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("effectSummaryText").textContent = `${Math.round((displayedDerivedSpeedBonus + progression.rare + progression.sell) * 100)}% 综合增量`;
+  document.getElementById("effectGrid").innerHTML = [
+    { label: "速度总加成", value: `+${Math.round(displayedDerivedSpeedBonus * 100)}%`, meta: `成就乘区 x${getAchievementSpeedMultiplier().toFixed(2)} · 虚空惩罚 ${Math.round(challengeEffects.speedPenalty * 100)}%` },
+    { label: "稀有总加成", value: `+${Math.round(progression.rare * 100)}%`, meta: `虚空/挑战减益 ${Math.round(challengeEffects.rarePenalty * 100)}%` },
+    { label: "售价总加成", value: `+${Math.round(progression.sell * 100)}%`, meta: `当前倍率 x${challengeEffects.sellMultiplier.toFixed(2)}` },
+    { label: "离线时长", value: `${formatNumber(totalOfflineHours)}h`, meta: `高层额外 ${formatNumber(highLayer.offlineHours)}h` }
+  ].map(item => `<div class="effect-card"><span class="label">${item.label}</span><b class="value">${item.value}</b><span class="meta">${item.meta}</span></div>`).join("");
+  document.getElementById("signalList").innerHTML = [
+    {
+      title: `${currentStage.step} 作战手册`,
+      body: currentGuide
+        ? `<div class="guide-summary">
+            <span class="guide-pill">核心：${currentGuide.focus}</span>
+            <span class="guide-pill">盯住：${currentGuide.resources}</span>
+            <span class="guide-pill">毕业：${currentGuide.graduateWhen}</span>
+          </div>
+          <div class="guide-steps">${currentGuide.actions.map((action, index) => `<span>${index + 1}. ${action}</span>`).join("")}</div>`
+        : "阶段攻略缺失。"
+    },
+    {
+      title: "当前活动",
+      body: activeDive
+        ? `虚空潜航进行中：${getVoidProtocol(activeDive.protocol).name} / ${getVoidDepth(activeDive.depth).name}，进度 ${formatNumber(getVoidDiveProgress())}/${formatNumber(getVoidDiveTarget(activeDive))}`
+        : activeRoute
+          ? `星海远征进行中：${activeRoute.name}，实力 ${formatNumber(getExpeditionPower())}/${formatNumber(activeRoute.power)}`
+          : "当前没有进行中的高层活动，可以推进远征、潜航或纪元经营。"
+    },
+    {
+      title: "自动化与长期目标",
+      body: `自动化开启 ${formatNumber(totalAutomation)}/3，挑战完成 ${formatNumber(getCompletedChallengeCount())}/${CHALLENGES.length}，生命周期捕获 ${formatNumber(state.lifetimeCatches)}。`
+    },
+    {
+      title: "高层派生来源",
+      body: `星海模块、虚空适应、纪元生态已统一接入派生链。当前远征实力额外 +${formatNumber(highLayer.expeditionPower)}，航迹收益 +${Math.round(highLayer.trailGain * 100)}%。`
+    }
+  ].map(item => `<div class="signal-item"><strong>${item.title}</strong><div class="desc">${item.body}</div></div>`).join("");
+}
+
+function renderUpgrades() {
+  document.getElementById("upgradeList").innerHTML = getVisibleUpgradeIndexes().map(index => {
+    const upgrade = getUpgrade(index);
+    const owned = state.ownedRods.includes(index);
+    const equipped = state.currentRodIndex === index;
+    const costInfo = getRodCostInfo(index);
+    const cost = costInfo.cost;
+    const costNote = costInfo.hasDiscount
+      ? `<div class="small">折后价 ${formatNumber(costInfo.cost)} · 原价 ${formatNumber(costInfo.baseCost)} · -${costInfo.discountPercent}%</div>`
+      : "";
+      const action = equipped ? `<span class="small">已装备</span>` :
+      owned ? `<button class="ghost-btn" onclick="equipRod(${index})">装备</button>` :
+      `<button class="buy-btn" onclick="buyUpgrade(${index})" ${state.gold < cost ? "disabled" : ""}>${formatNumber(cost)}</button>`;
+    return `<div class="upgrade-item ${equipped ? "equipped" : ""}">
+      <div><div class="name">${upgrade.name}${equipped ? " · 当前" : ""}</div><div class="desc">${upgrade.desc} · ${formatSpeedSeconds(upgrade.speed)} · 稀有权重+${Math.round(upgrade.rareBonus * 100)}%</div><div class="rod-skill"><b>技能</b> ${upgrade.skill?.name || "暂无"}：${upgrade.skill?.desc || "暂无说明"}</div>${costNote}</div>
+      ${action}
+    </div>`;
+  }).join("");
+}
+
+function renderBait() {
+  document.getElementById("baitGrid").innerHTML = BAIT_TYPES.map(bait => {
+    const count = state.bait[bait.id] || 0;
+    return `<button class="bait-item ${state.activeBait === bait.id ? "active" : ""} ${count <= 0 ? "empty" : ""}" onclick="selectBait('${bait.id}')">
+      <span class="bait-icon">${bait.icon}</span>
+      <span><span class="name">${bait.name}</span><span class="desc">${bait.desc}</span></span>
+      <span class="bait-count">x${count}</span>
+    </button>`;
+  }).join("");
+  document.getElementById("baitShop").innerHTML = BAIT_TYPES.map(bait =>
+    `<button class="buy-btn" onclick="buyBait('${bait.id}')" ${state.gold < bait.cost ? "disabled" : ""}>买${bait.icon} ${formatNumber(bait.cost)}</button>`
+  ).join("");
+}
+
+function renderMarket() {
+  document.getElementById("marketList").innerHTML = FISH_TYPES.map(fish => {
+    const current = state.market.prices[fish.id] || 1;
+    const previous = state.market.previous[fish.id] || 1;
+    const trendClass = current >= previous ? "trend-up" : "trend-down";
+    const trend = current >= previous ? "📈" : "📉";
+    return `<div class="market-item">
+      <span>${fish.icon}</span><span>${fish.name}</span>
+      <span class="market-price">${formatNumber(getMarketPrice(fish))}</span>
+      <span class="${trendClass}">${trend} ${(current * 100).toFixed(0)}%</span>
+    </div>`;
+  }).join("");
+}
+
+function renderProgressionSystems() {
+  const stage = canAscend() ? "星图突破可用" :
+    state.prestigeLevel >= RESEARCH_UNLOCK_LEVEL ? "研究开放" :
+    state.prestigeLevel >= FLEET_UNLOCK_LEVEL ? "船队开放" : "转生后解锁";
+  document.getElementById("systemStageText").textContent = stage;
+  document.getElementById("essenceText").textContent = `潮汐精华 ${formatNumber(state.tideEssence)} · 星图 Lv.${state.ascensionLevel}`;
+  document.getElementById("progressionList").innerHTML = [
+    renderFleetSystem(),
+    ...RESEARCH_TYPES.map(renderResearchSystem),
+    renderAscensionSystem()
+  ].join("");
+}
+
+function renderAutomationSystems() {
+  const unlocked = ["sell", "rod", "prestige"].filter(id => isAutomationUnlocked(id)).length;
+  document.getElementById("automationStageText").textContent = `${unlocked}/3 已解锁`;
+  document.getElementById("automationList").innerHTML = [
+    renderAutomationItem("sell", "自动售卖", "定期出售库存鱼获，减少重复点击。"),
+    renderAutomationItem("rod", "自动买竿", "金币足够时购买下一根鱼竿。"),
+    renderAutomationItem("prestige", "自动转生", "转生收益达到阈值时自动转生。", true)
+  ].join("");
+}
+
+function renderStellarSystems() {
+  const unlocked = canStellarReset() || state.stellarLevel > 0 || state.stardust > 0;
+  document.getElementById("stellarStageText").textContent = unlocked ? `星核 Lv.${state.stellarLevel}` : `星图 Lv.${STELLAR_UNLOCK_LEVEL} 解锁`;
+  document.getElementById("stellarText").textContent = `星尘 ${formatNumber(state.stardust)} · 本次凝聚 +${formatNumber(calculateStardustGain())}`;
+  document.getElementById("stellarList").innerHTML = [
+    renderStellarResetItem(unlocked),
+    ...STELLAR_UPGRADES.map(item => renderStellarUpgradeItem(item, unlocked))
+  ].join("");
+}
+
+function renderStellarResetItem(unlocked) {
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">星核凝聚</span><span class="count">${canStellarReset() ? "可凝聚" : `星图 Lv.${STELLAR_UNLOCK_LEVEL}`}</span></div>
+    <div class="desc">重置星图及以下层级，获得星尘和星核等级。星尘收益受星图等级、挑战完成数和生命周期捕获影响。</div>
+    <div class="system-actions"><button class="prestige-btn" onclick="doStellarReset()" ${!canStellarReset() ? "disabled" : ""}>凝聚 +${formatNumber(calculateStardustGain())}</button></div>
+  </div>`;
+}
+
+function renderStellarUpgradeItem(item, unlocked) {
+  const level = getStellarUpgradeLevel(item.id);
+  const cost = getStellarCost(item.id);
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${item.name} Lv.${level}</span><span class="count">${formatNumber(cost)} 星尘</span></div>
+    <div class="desc">${item.desc}</div>
+    <div class="system-actions"><button class="buy-btn" onclick="upgradeStellar('${item.id}')" ${!unlocked || state.stardust < cost ? "disabled" : ""}>升级</button></div>
+  </div>`;
+}
+
+function renderStagePlaySystems() {
+  document.getElementById("stagePlayText").textContent = `${state.tideRitual ? "仪式" : "-"} / ${state.activeConstellation ? "星座" : "-"} / ${state.stellarResonance ? "共振" : "-"}`;
+  document.getElementById("stagePlayList").innerHTML = [
+    renderChoiceGroup("潮汐仪式", TIDE_RITUALS, state.prestigeLevel >= FLEET_UNLOCK_LEVEL, state.tideRitual, "selectTideRitual", item => `${item.cost} 精华`),
+    renderChoiceGroup("星座航线", CONSTELLATIONS, state.ascensionLevel >= 1 || state.stellarLevel >= 1, state.activeConstellation, "selectConstellation"),
+    renderChoiceGroup("星核共振", STELLAR_RESONANCES, state.stellarLevel >= 1 || state.stardust > 0, state.stellarResonance, "selectStellarResonance")
+  ].join("");
+}
+
+function renderChoiceGroup(title, choices, unlocked, activeId, handler, costLabel = () => "选择") {
+  const buttons = choices.map(item => {
+    const active = activeId === item.id;
+    return `<button class="${active ? "ghost-btn" : "buy-btn"}" onclick="${handler}('${item.id}')" ${!unlocked ? "disabled" : ""}>${active ? "当前" : costLabel(item)}</button>
+      <div class="desc">${item.name}：${item.desc}</div>`;
+  }).join("");
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${title}</span><span class="count">${unlocked ? "可选择" : "未解锁"}</span></div>
+    <div class="system-actions">${buttons}</div>
+  </div>`;
+}
+
+function renderPostStellarSystems() {
+  renderStarSeaSystems();
+  renderVoidSystems();
+  renderEpochSystems();
+}
+
+function renderStarSeaSystems() {
+  const unlocked = isStarSeaUnlocked();
+  const completed = getCompletedExpeditionCount();
+  document.getElementById("starSeaStageText").textContent = unlocked ? `首通 ${completed}/${STAR_SEA_ROUTES.length}` : `星核 Lv.${STAR_SEA_UNLOCK_LEVEL}`;
+  document.getElementById("starSeaText").textContent = `航迹 ${formatNumber(state.starSea.traces)} · 远征实力 ${formatNumber(getExpeditionPower())} · 星尘 ${formatNumber(state.stardust)}`;
+  document.getElementById("starSeaList").innerHTML = [
+    renderStarSeaGoal(unlocked),
+    ...STAR_SEA_ROUTES.map(route => renderExpeditionRoute(route, unlocked)),
+    ...STAR_SEA_MODULES.map(module => renderStarSeaModule(module, unlocked))
+  ].join("");
+}
+
+function renderStarSeaGoal(unlocked) {
+  const active = getActiveExpeditionRoute();
+  const completed = getCompletedExpeditionCount();
+  const progress = clamp(completed / STAR_SEA_ROUTES.length * 100, 0, 100);
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">远征总览</span><span class="count">${unlocked ? (active?.name || "待启航") : "未解锁"}</span></div>
+    <div class="desc">星海远征消耗星尘启动和完成，获得航迹。航迹升级模块后会反哺速度、稀有、售价、离线时长和远征实力。</div>
+    <div class="system-metric-grid">
+      <div class="system-metric"><span class="label">首通</span><b>${completed}/${STAR_SEA_ROUTES.length}</b></div>
+      <div class="system-metric"><span class="label">航迹</span><b>${formatNumber(state.starSea.traces)}</b></div>
+      <div class="system-metric"><span class="label">模块</span><b>${formatNumber(Object.values(state.starSea.modules || {}).reduce((sum, value) => sum + Number(value || 0), 0))}</b></div>
+    </div>
+    <div class="goal-bar inline-progress"><span class="goal-fill" style="width:${progress}%"></span></div>
+  </div>`;
+}
+
+function renderExpeditionRoute(route, unlocked) {
+  const active = state.starSea.activeRoute === route.id;
+  const blockedByActive = state.starSea.activeRoute && !active;
+  const completed = Boolean(state.starSea.completedRoutes[route.id]);
+  const powerReady = getExpeditionPower() >= route.power;
+  const status = active ? `${powerReady ? "可完成" : "进行中"} ${getExpeditionPower()}/${route.power}` : completed ? `已首通 · ${getRouteRunCount(route.id)}次` : "未首通";
+  const action = active
+    ? `<button class="buy-btn" onclick="completeExpedition()" ${!powerReady || state.stardust < route.finishCost ? "disabled" : ""}>完成 ${route.finishCost}星尘</button><button class="ghost-btn" onclick="cancelExpedition()">放弃</button>`
+    : `<button class="buy-btn" onclick="startExpedition('${route.id}')" ${!unlocked || blockedByActive || state.stardust < route.startCost ? "disabled" : ""}>启航 ${route.startCost}星尘</button>`;
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${route.name}</span><span class="count">${status}</span></div>
+    <div class="desc">${route.style} · 需求实力 ${route.power} · 完成消耗 ${route.finishCost} 星尘 · 航迹 +${route.trailReward}${completed ? "" : `(+${route.firstBonus}首通)`} · ${route.reward}</div>
+    <div class="desc">${route.desc}</div>
+    <div class="system-actions">${action}</div>
+  </div>`;
+}
+
+function renderStarSeaModule(module, unlocked) {
+  const level = getStarSeaModuleLevel(module.id);
+  const cost = getStarSeaModuleCost(module.id);
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${module.name} Lv.${level}</span><span class="count">${formatNumber(cost)} 航迹</span></div>
+    <div class="desc">${module.desc}</div>
+    <div class="system-actions"><button class="buy-btn" onclick="upgradeStarSeaModule('${module.id}')" ${!unlocked || state.starSea.traces < cost ? "disabled" : ""}>升级</button></div>
+  </div>`;
+}
+
+function renderVoidSystems() {
+  const unlocked = isVoidUnlocked();
+  const active = state.voidTrench.activeDive;
+  document.getElementById("voidStageText").textContent = unlocked ? `最高深度 ${state.voidTrench.maxDepth}` : `${VOID_TRACE_UNLOCK}航迹或${VOID_ROUTE_UNLOCK_COUNT}航线`;
+  document.getElementById("voidText").textContent = `虚空珍珠 ${formatNumber(state.voidTrench.pearls)} · ${active ? `潜航进度 ${getVoidDiveProgress()}/${getVoidDiveTarget(active)}` : "未潜航"}`;
+  document.getElementById("voidList").innerHTML = [
+    renderVoidProtocolGroup(unlocked),
+    renderVoidDepthGroup(unlocked),
+    renderVoidDiveAction(unlocked),
+    ...VOID_ADAPTATIONS.map(item => renderVoidAdaptation(item, unlocked))
+  ].join("");
+}
+
+function renderVoidProtocolGroup(unlocked) {
+  const buttons = VOID_PROTOCOLS.map(item => {
+    const active = state.voidTrench.selectedProtocol === item.id;
+    return `<button class="${active ? "ghost-btn" : "buy-btn"}" onclick="selectVoidProtocol('${item.id}')" ${!unlocked || state.voidTrench.activeDive ? "disabled" : ""}>${active ? "当前" : item.name}</button><div class="desc">${item.name}：${item.desc}</div>`;
+  }).join("");
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">潜航协议</span><span class="count">${unlocked ? "可选择" : "未解锁"}</span></div>
+    <div class="system-actions">${buttons}</div>
+  </div>`;
+}
+
+function renderVoidDepthGroup(unlocked) {
+  const buttons = VOID_DEPTHS.map(item => {
+    const active = state.voidTrench.selectedDepth === item.level;
+    return `<button class="${active ? "ghost-btn" : "buy-btn"}" onclick="selectVoidDepth(${item.level})" ${!unlocked || state.voidTrench.activeDive ? "disabled" : ""}>${active ? "当前" : item.name}</button><div class="desc">${item.name}：目标 ${item.target}，奖励 x${item.multiplier}</div>`;
+  }).join("");
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">潜航深度</span><span class="count">${state.voidTrench.activeDive ? "锁定中" : "选择深度"}</span></div>
+    <div class="system-actions">${buttons}</div>
+  </div>`;
+}
+
+function renderVoidDiveAction(unlocked) {
+  const dive = state.voidTrench.activeDive;
+  const protocol = getVoidProtocol(dive?.protocol || state.voidTrench.selectedProtocol);
+  const depth = getVoidDepth(dive?.depth || state.voidTrench.selectedDepth);
+  const progress = dive ? clamp(getVoidDiveProgress() / Math.max(1, getVoidDiveTarget(dive)) * 100, 0, 100) : 0;
+  const action = dive
+    ? `<button class="prestige-btn" onclick="completeVoidDive()" ${getVoidDiveProgress() < getVoidDiveTarget(dive) ? "disabled" : ""}>完成潜航</button>`
+    : `<button class="prestige-btn" onclick="startVoidDive()" ${!unlocked ? "disabled" : ""}>开始潜航</button>`;
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">虚空海沟</span><span class="count">${protocol.name} / ${depth.name}</span></div>
+    <div class="desc">开始潜航会重置星图及以下层级，保留星核、星海、虚空与纪元。当前奖励倍率 x${(protocol.multiplier * depth.multiplier).toFixed(2)}。</div>
+    ${dive ? `<div class="goal-bar inline-progress"><span class="goal-fill" style="width:${progress}%"></span></div>` : ""}
+    <div class="system-metric-grid">
+      <div class="system-metric"><span class="label">珍珠</span><b>${formatNumber(state.voidTrench.pearls)}</b></div>
+      <div class="system-metric"><span class="label">最高深度</span><b>${formatNumber(state.voidTrench.maxDepth)}</b></div>
+      <div class="system-metric"><span class="label">协议完成</span><b>${formatNumber(Object.values(state.voidTrench.completedProtocols || {}).filter(Boolean).length)}</b></div>
+    </div>
+    <div class="system-actions">${action}</div>
+  </div>`;
+}
+
+function renderVoidAdaptation(item, unlocked) {
+  const level = getVoidAdaptationLevel(item.id);
+  const cost = getVoidAdaptationCost(item.id);
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${item.name} Lv.${level}</span><span class="count">${formatNumber(cost)} 珍珠</span></div>
+    <div class="desc">${item.desc}</div>
+    <div class="system-actions"><button class="buy-btn" onclick="upgradeVoidAdaptation('${item.id}')" ${!unlocked || state.voidTrench.pearls < cost ? "disabled" : ""}>适应</button></div>
+  </div>`;
+}
+
+function renderEpochSystems() {
+  const unlocked = isEpochUnlocked() || state.epochFishery.level > 0;
+  document.getElementById("epochStageText").textContent = unlocked ? `纪元 Lv.${state.epochFishery.level}` : `${EPOCH_PEARL_UNLOCK}珍珠或深度${EPOCH_DEPTH_UNLOCK}`;
+  document.getElementById("epochText").textContent = `纪元琥珀 ${formatNumber(state.epochFishery.amber)} · 本次重构 +${formatNumber(calculateEpochAmberGain())}`;
+  document.getElementById("epochList").innerHTML = [
+    renderEpochResetItem(unlocked),
+    ...EPOCH_HABITATS.map(item => renderEpochHabitat(item, unlocked))
+  ].join("");
+}
+
+function renderEpochResetItem(unlocked) {
+  const habitatLevels = Object.values(state.epochFishery.habitats || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">纪元重构</span><span class="count">${unlocked ? "可重构" : "未解锁"}</span></div>
+    <div class="desc">重置普通轮次、转生、星图、星核资源、星海航线和虚空潜航，保留生命周期统计、成就、自动化、已完成挑战和星核共振。</div>
+    <div class="system-metric-grid">
+      <div class="system-metric"><span class="label">纪元等级</span><b>${formatNumber(state.epochFishery.level)}</b></div>
+      <div class="system-metric"><span class="label">生态总级</span><b>${formatNumber(habitatLevels)}</b></div>
+      <div class="system-metric"><span class="label">本次收益</span><b>${formatNumber(calculateEpochAmberGain())}</b></div>
+    </div>
+    <div class="system-actions"><button class="prestige-btn" onclick="doEpochReset()" ${!isEpochUnlocked() ? "disabled" : ""}>重构 +${formatNumber(calculateEpochAmberGain())}</button></div>
+  </div>`;
+}
+
+function renderEpochHabitat(item, unlocked) {
+  const level = getEpochHabitatLevel(item.id);
+  const cost = getEpochHabitatCost(item.id);
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${item.name} Lv.${level}</span><span class="count">${formatNumber(cost)} 琥珀</span></div>
+    <div class="desc">${item.desc}。生态槽会在纪元重构后继续保留，形成长期经营闭环。</div>
+    <div class="system-actions"><button class="buy-btn" onclick="upgradeEpochHabitat('${item.id}')" ${!unlocked || state.epochFishery.amber < cost ? "disabled" : ""}>培育</button></div>
+  </div>`;
+}
+
+function renderAutomationItem(id, name, desc, withThreshold = false) {
+  const unlocked = isAutomationUnlocked(id);
+  const active = Boolean(state.automation[id]);
+  const threshold = withThreshold ? `<div class="system-actions">
+    <button class="ghost-btn" onclick="adjustAutoPrestigeThreshold(-1)" ${!unlocked ? "disabled" : ""}>-</button>
+    <button class="ghost-btn" disabled>阈值 ${state.autoPrestigeMinGain}</button>
+    <button class="ghost-btn" onclick="adjustAutoPrestigeThreshold(1)" ${!unlocked ? "disabled" : ""}>+</button>
+  </div>` : "";
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${name}</span><span class="count">${unlocked ? (active ? "开启" : "关闭") : getAutomationUnlockText(id)}</span></div>
+    <div class="desc">${desc}</div>
+    <div class="system-actions"><button class="${active ? "ghost-btn" : "buy-btn"}" onclick="toggleAutomation('${id}')" ${!unlocked ? "disabled" : ""}>${active ? "关闭" : "开启"}</button></div>
+    ${threshold}
+  </div>`;
+}
+
+function renderChallengeSystems() {
+  const completed = CHALLENGES.filter(item => state.completedChallenges[item.id]).length;
+  document.getElementById("challengeProgress").textContent = `${completed}/${CHALLENGES.length}`;
+  document.getElementById("challengeList").innerHTML = CHALLENGES.map(renderChallengeItem).join("");
+}
+
+function renderChallengeItem(challenge) {
+  const unlocked = isChallengeUnlocked();
+  const active = state.activeChallenge === challenge.id;
+  const completed = Boolean(state.completedChallenges[challenge.id]);
+  const status = completed ? "已完成" : active ? "进行中" : unlocked ? "可开始" : `Lv.${CHALLENGE_UNLOCK_LEVEL}解锁`;
+  const button = active
+    ? `<button class="ghost-btn" onclick="leaveChallenge()">退出挑战</button>`
+    : `<button class="buy-btn" onclick="startChallenge('${challenge.id}')" ${!unlocked || completed || state.activeChallenge ? "disabled" : ""}>开始挑战</button>`;
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${challenge.name}</span><span class="count">${status}</span></div>
+    <div class="desc">限制：${challenge.effect} · 目标：${challenge.goal} · 奖励：${challenge.reward}</div>
+    <div class="system-actions">${button}</div>
+  </div>`;
+}
+
+function formatBonusSummary(bonuses) {
+  const parts = [
+    ["speed", "速度", "%"],
+    ["rare", "稀有", "%"],
+    ["sell", "售价", "%"],
+    ["offlineHours", "离线", "小时"]
+  ].map(([key, label, unit]) => {
+    const value = Number(bonuses[key] || 0);
+    if (!value) return "";
+    const display = unit === "%" ? Math.round(value * 100) : Math.round(value);
+    return `${label} +${display}${unit}`;
+  }).filter(Boolean);
+  return parts.length ? parts.join("，") : "暂无加成";
+}
+
+function renderFleetSystem() {
+  const locked = state.prestigeLevel < FLEET_UNLOCK_LEVEL;
+  const cost = getFleetCost();
+  const bonuses = getFleetBonuses();
+  return `<div class="system-item ${locked ? "locked" : ""}">
+    <div class="system-head"><span class="name">远洋船队 Lv.${state.fleetLevel}</span><span class="count">Lv.${FLEET_UNLOCK_LEVEL}解锁</span></div>
+    <div class="desc">消耗潮汐精华，提高售价和捕获速度。当前${formatBonusSummary(bonuses)}</div>
+    <div class="system-actions"><button class="buy-btn" onclick="upgradeFleet()" ${locked || state.tideEssence < cost ? "disabled" : ""}>升级 ${formatNumber(cost)}</button></div>
+  </div>`;
+}
+
+function renderResearchSystem(config) {
+  const locked = state.prestigeLevel < config.unlock;
+  const level = getResearchLevel(config.id);
+  const cost = getResearchCost(config.id);
+  const bonuses = getResearchBonuses({
+    ...state,
+    research: { [config.id]: level }
+  });
+  return `<div class="system-item ${locked ? "locked" : ""}">
+    <div class="system-head"><span class="name">${config.name} Lv.${level}</span><span class="count">Lv.${config.unlock}解锁</span></div>
+    <div class="desc">${config.desc}。当前${formatBonusSummary(bonuses)}</div>
+    <div class="system-actions"><button class="buy-btn" onclick="upgradeResearch('${config.id}')" ${locked || state.tideEssence < cost ? "disabled" : ""}>研究 ${formatNumber(cost)}</button></div>
+  </div>`;
+}
+
+function renderAscensionSystem() {
+  const locked = !canAscend();
+  const bonuses = getAscensionBonuses();
+  return `<div class="system-item ${locked ? "locked" : ""}">
+    <div class="system-head"><span class="name">星图突破 Lv.${state.ascensionLevel}</span><span class="count">${PRESTIGE_CAP}级上限</span></div>
+    <div class="desc">转生达到上限后重置普通转生层，获得永久全局加成。当前全局${formatBonusSummary(bonuses)}</div>
+    <div class="system-actions"><button class="prestige-btn" onclick="doAscension()" ${locked ? "disabled" : ""}>星图突破</button></div>
+  </div>`;
+}
+
+function renderVoyageGoals() {
+  const completed = VOYAGE_GOALS.filter(goal => goal.progress(state) >= goal.target).length;
+  document.getElementById("voyageProgress").textContent = `${completed}/${VOYAGE_GOALS.length}`;
+  document.getElementById("voyageGoalList").innerHTML = VOYAGE_GOALS.map(goal => {
+    const progress = goal.progress(state);
+    const done = progress >= goal.target;
+    const percent = clamp(progress / goal.target * 100, 0, 100);
+    return `<div class="goal-item ${done ? "done" : ""}">
+      <div class="goal-top"><span class="name">${goal.name}</span><span class="count">${done ? "达成" : Math.floor(percent) + "%"}</span></div>
+      <div class="desc">${goal.desc} · ${formatNumber(progress)}/${formatNumber(goal.target)}${goal.unit}</div>
+      <div class="goal-bar"><span class="goal-fill" style="width:${percent}%"></span></div>
+    </div>`;
+  }).join("");
+}
+
+function renderFishDiscoverySummary() {
+  const progress = getFishDiscoveryProgress();
+  const shownUnseen = progress.unlockedUnseenFish.slice(0, 4);
+  const unseenNames = shownUnseen.map(fish => `${fish.icon} ${fish.name}`).join("、");
+  const moreText = progress.unlockedUnseenFish.length > shownUnseen.length ? ` 等 ${progress.unlockedUnseenFish.length} 种` : "";
+  const unseenText = progress.unlockedUnseenFish.length
+    ? `可达未发现：${unseenNames}${moreText}`
+    : "当前鱼竿可达鱼已全部发现";
+  return `<div class="discovery-summary" role="status" aria-live="polite" aria-atomic="true">
+    <div class="discovery-main"><span>鱼类图鉴 <strong>${progress.totalDiscovered}/${progress.totalFish}</strong></span><span>当前可达 <strong>${progress.unlockedDiscovered}/${progress.unlockedTotal}</strong></span></div>
+    <div class="discovery-unseen">${unseenText}</div>
+  </div>`;
+}
+
+function renderInventory() {
+  const entries = Object.entries(state.inventory).filter(([, count]) => count > 0);
+  document.getElementById("sellAllBtn").disabled = entries.length === 0;
+  document.getElementById("prestigeBtn").disabled = !canPrestige();
+  const discoverySummary = renderFishDiscoverySummary();
+  if (!entries.length) {
+    document.getElementById("inventory").innerHTML = `${discoverySummary}<div class="small" style="grid-column:1/-1;text-align:center;padding:12px">暂无鱼获</div>`;
+    return;
+  }
+  document.getElementById("inventory").innerHTML = discoverySummary + entries.map(([id, count]) => {
+    const fish = FISH_TYPES.find(item => item.id === id);
+    if (!fish) return "";
+    return `<div class="inv-item"><span>${fish.icon} ${fish.name}</span><span class="count">x${count}</span></div>`;
+  }).join("");
+}
+
+function renderAchievements() {
+  const done = ACHIEVEMENTS.filter(item => state.achievements[item.id]).length;
+  document.getElementById("achievementProgress").textContent = `${done}/${ACHIEVEMENTS.length}`;
+  document.getElementById("achievementList").innerHTML = ACHIEVEMENTS.map(item => {
+    const unlocked = state.achievements[item.id];
+    return `<div class="achievement-item ${unlocked ? "done" : ""}">
+      <span>${item.icon}</span>
+      <span><span class="name">${item.name}</span><span class="desc">${item.desc}</span><span class="desc">长期奖励：${getAchievementRewardText(item)}</span></span>
+      <span class="count">${unlocked ? "已解锁" : "+" + formatNumber(item.reward)}</span>
+    </div>`;
+  }).join("");
+}
+
+function updateMarketCountdown() {
+  const remain = Math.max(0, state.market.nextRefresh - Date.now());
+  document.getElementById("marketTimer").textContent = `${Math.ceil(remain / 1000)}s 刷新`;
+  if (remain <= 0) {
+    refreshMarket(true);
+    renderMarket();
+  }
+}
+
+function init() {
+  loadGame();
+  checkAchievements();
+  const offline = calcOfflineEarnings();
+  refreshMarket();
+  if (offline) showOfflinePopup(offline);
+  renderAll();
+  if (state.autoFishing && isAutoFishingUnlocked()) {
+    catchFish({ manual: false });
+    startCooldown();
+  }
+  marketTimerId = setInterval(updateMarketCountdown, 1000);
+  automationTimerId = setInterval(runAutomation, AUTOMATION_TICK_MS);
+  updateMarketCountdown();
+  window.addEventListener("beforeunload", saveGame);
+}
+
+init();
+</script>
+</body>
+</html>
