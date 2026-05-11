@@ -951,7 +951,7 @@ assert.equal(evaluate(context, "typeof getStageGuidance"), "function", "需要�
 assert.equal(evaluate(context, "typeof getActionPlan"), "function", "需要提供统一的作战路线 helper");
 
 const stageGuidance = evaluate(context, "getStageGuidance()");
-assert.equal(stageGuidance.length, 7, `阶段攻略应覆盖 7 个阶段，当前为 ${stageGuidance.length}`);
+assert.equal(stageGuidance.length, 10, `阶段攻略应覆盖 10 个阶段，当前为 ${stageGuidance.length}`);
 
 stageGuidance.forEach((item) => {
   assert.ok(item.focus && item.focus.length >= 6, `阶段 ${item.id} 需要有明确 focus`);
@@ -962,6 +962,110 @@ stageGuidance.forEach((item) => {
 const epochGuide = stageGuidance.find(item => item.id === "epoch");
 assert(epochGuide, "纪元阶段攻略缺失");
 assert.ok(epochGuide.actions.some(action => /琥珀|生态|重构/.test(action)), "纪元阶段攻略需要明确提到琥珀、生态或重构");
+["ring", "causal", "origin"].forEach(id => {
+  const guide = stageGuidance.find(item => item.id === id);
+  assert(guide, `Stage8-10 阶段攻略缺失：${id}`);
+  assert.ok(guide.actions.some(action => /星环|因果|归源|纤维|贝壳|星种|谱系/.test(action)), `阶段 ${id} 需要明确高层资源或行动`);
+});
+
+assert.deepEqual(evaluate(context, `Object.keys(migrateState({}).cosmicRing.nodeLevels).sort()`), ["flow", "fold", "harbor", "lure", "market", "voyage"].sort(), "旧存档迁移应补齐星环节点等级");
+assert.deepEqual(evaluate(context, `Object.keys(migrateState({}).causalTide.calibrations).sort()`), ["anchor", "edict", "loom", "seed"].sort(), "旧存档迁移应补齐因果校准");
+assert.deepEqual(evaluate(context, `Object.keys(migrateState({}).originCosmos.lineages).sort()`), ["deep", "flow", "harbor", "law"].sort(), "旧存档迁移应补齐归源谱系");
+
+const ringReadyState = evaluate(context, `
+  migrateState({
+    ...DEFAULT_STATE,
+    epochFishery: { amber: 12, level: 3, habitats: { nursery: 3, reef: 3, archive: 3 } },
+    lifetimeCatches: 1000000
+  })
+`);
+assert.equal(evaluate(context, "isCosmicRingUnlocked")(ringReadyState), true, "纪元 Lv.3 应解锁星环织网");
+assert.equal(evaluate(context, "getActionPlan")(ringReadyState).stage.id, "ring", "纪元稳定后作战路线应进入星环阶段");
+
+evaluate(context, `
+  state = migrateState({
+    ...DEFAULT_STATE,
+    epochFishery: { amber: 12, level: 3, habitats: { nursery: 3, reef: 3, archive: 3 } },
+    lifetimeCatches: 1000000
+  });
+  selectCosmicRingNode('flow');
+  completeCosmicRingNode();
+`);
+assert.equal(evaluate(context, "state.cosmicRing.completedNodes.flow"), true, "星环节点完成后应记录首通");
+assert.ok(evaluate(context, "state.cosmicRing.fibers") >= 24, "星环节点完成后应发放纤维");
+evaluate(context, "upgradeCosmicRingNode('flow')");
+assert.equal(evaluate(context, "state.cosmicRing.nodeLevels.flow"), 1, "星环纤维应可用于强化节点");
+assert.ok(evaluate(context, "getHighLayerBonuses().speed") > 0, "星环节点等级应进入统一派生加成");
+
+const causalReadyState = evaluate(context, `
+  migrateState({
+    ...DEFAULT_STATE,
+    cosmicRing: { fibers: 120, activeNode: null, completedNodes: {}, nodeLevels: { flow: 1, lure: 0, market: 0, harbor: 0, voyage: 0, fold: 0 } }
+  })
+`);
+assert.equal(evaluate(context, "isCausalUnlocked")(causalReadyState), true, "星环纤维达到门槛应解锁因果潮汐");
+assert.equal(evaluate(context, "getActionPlan")(causalReadyState).stage.id, "causal", "星环毕业后作战路线应进入因果阶段");
+
+evaluate(context, `
+  state = migrateState({
+    ...DEFAULT_STATE,
+    cosmicRing: { fibers: 120, activeNode: null, completedNodes: { flow: true }, nodeLevels: { flow: 1, lure: 0, market: 0, harbor: 0, voyage: 0, fold: 0 } },
+    epochFishery: { amber: 8, level: 3, habitats: { nursery: 3, reef: 3, archive: 3 } }
+  });
+  startCausalReturn();
+`);
+assert.deepEqual(evaluate(context, "state.causalTide.activeReturn"), { law: "steady", depth: 1 }, "启动因果回潮应记录活动法则和深度");
+assert.equal(evaluate(context, "state.cosmicRing.fibers"), 120, "因果回潮启动应保留星环资源");
+assert.equal(evaluate(context, "state.epochFishery.level"), 0, "因果回潮启动应重置纪元及以下层级");
+
+evaluate(context, `
+  state = migrateState({
+    ...DEFAULT_STATE,
+    cosmicRing: { fibers: 120, activeNode: null, completedNodes: { flow: true, lure: true, market: true, harbor: true, voyage: true, fold: true }, nodeLevels: { flow: 2, lure: 1, market: 1, harbor: 1, voyage: 1, fold: 1 } },
+    causalTide: { shells: 0, selectedLaw: 'steady', selectedDepth: 1, activeReturn: { law: 'steady', depth: 1 }, maxDepth: 0, completedLaws: {}, calibrations: { anchor: 0, loom: 0, seed: 0, edict: 0 } },
+    epochFishery: { amber: 8, level: 4, habitats: { nursery: 4, reef: 4, archive: 4 } }
+  });
+  completeCausalReturn();
+`);
+assert.ok(evaluate(context, "state.causalTide.shells") > 0, "完成因果回潮应发放贝壳");
+assert.equal(evaluate(context, "state.causalTide.maxDepth"), 1, "完成因果回潮应记录最高深度");
+assert.equal(evaluate(context, "state.causalTide.completedLaws.steady"), true, "完成因果回潮应记录法则首通");
+evaluate(context, "upgradeCausalCalibration('anchor')");
+assert.equal(evaluate(context, "state.causalTide.calibrations.anchor"), 1, "贝壳应可用于因果校准");
+assert.ok(evaluate(context, `
+  getCausalReturnEffects(migrateState({
+    ...DEFAULT_STATE,
+    causalTide: { shells: 0, selectedLaw: 'inverse', selectedDepth: 2, activeReturn: { law: 'inverse', depth: 2 }, maxDepth: 0, completedLaws: {}, calibrations: { anchor: 0, loom: 0, seed: 0, edict: 0 } }
+  })).sellMultiplier
+`) < 1, "因果回潮应通过统一惩罚 helper 影响售价乘区");
+
+const originReadyState = evaluate(context, `
+  migrateState({
+    ...DEFAULT_STATE,
+    causalTide: { shells: 24, selectedLaw: 'steady', selectedDepth: 1, activeReturn: null, maxDepth: 4, completedLaws: { steady: true }, calibrations: { anchor: 1, loom: 0, seed: 0, edict: 0 } }
+  })
+`);
+assert.equal(evaluate(context, "isOriginUnlocked")(originReadyState), true, "因果贝壳或深度达到门槛应解锁归源");
+assert.equal(evaluate(context, "getActionPlan")(originReadyState).stage.id, "origin", "因果毕业后作战路线应进入归源阶段");
+assert.ok(evaluate(context, "calculateOriginSeedGain")(originReadyState) >= evaluate(context, "getCheapestOriginLineageCost")(originReadyState), "归源收益应至少够一次谱系升级");
+
+evaluate(context, `
+  state = migrateState({
+    ...DEFAULT_STATE,
+    cosmicRing: { fibers: 120, activeNode: null, completedNodes: { flow: true, lure: true, market: true, harbor: true, voyage: true, fold: true }, nodeLevels: { flow: 1, lure: 1, market: 1, harbor: 1, voyage: 1, fold: 1 } },
+    causalTide: { shells: 24, selectedLaw: 'steady', selectedDepth: 1, activeReturn: null, maxDepth: 4, completedLaws: { steady: true, inverse: true }, calibrations: { anchor: 1, loom: 0, seed: 0, edict: 0 } },
+    epochFishery: { amber: 8, level: 4, habitats: { nursery: 3, reef: 3, archive: 3 } }
+  });
+  doOriginMigration();
+`);
+assert.equal(evaluate(context, "state.originCosmos.level"), 1, "归源航迁应提升归源等级");
+assert.ok(evaluate(context, "state.originCosmos.seeds") >= 3, "归源航迁应发放可立即消费的星种");
+assert.equal(evaluate(context, "state.cosmicRing.fibers"), 0, "归源航迁应重置星环资源");
+assert.equal(evaluate(context, "state.causalTide.shells"), 0, "归源航迁应重置因果资源");
+evaluate(context, "upgradeOriginLineage('flow'); selectOriginTrait('ring_flow')");
+assert.equal(evaluate(context, "state.originCosmos.lineages.flow"), 1, "星种应可用于谱系培育");
+assert.equal(evaluate(context, "state.originCosmos.lockedTraits.selected"), "ring_flow", "归源后应可锁定遗传特性");
+assert.ok(evaluate(context, "getHighLayerBonuses().ringPower") > 0, "归源谱系和遗传特性应进入统一派生加成");
 
 const earlyActionPlan = evaluate(context, `
   getActionPlan(migrateState({
@@ -1008,6 +1112,9 @@ const upgradeListHtml = evaluate(context, "document.getElementById('upgradeList'
 const achievementListHtml = evaluate(context, "document.getElementById('achievementList').innerHTML");
 assert.match(stageMapHtml, /核心/, "阶段卡片应渲染核心攻略信息");
 assert.match(stageMapHtml, /毕业/, "阶段卡片应渲染毕业条件");
+assert.match(stageMapHtml, /Stage 8/, "阶段总览应渲染 Stage 8 星环");
+assert.match(stageMapHtml, /Stage 9/, "阶段总览应渲染 Stage 9 因果");
+assert.match(stageMapHtml, /Stage 10/, "阶段总览应渲染 Stage 10 归源");
 assert.match(signalListHtml, /作战手册/, "信号区应渲染阶段作战手册");
 assert.match(signalListHtml, /1\./, "信号区应渲染分步骤攻略");
 assert.ok(actionPlanStageText.length >= 2, "作战路线应渲染当前阶段标签");
@@ -1016,5 +1123,19 @@ assert.match(actionPlanListHtml, /goal-fill/, "作战路线面板应包含进度
 assert.match(rodSkillDisplayText, /技能/, "当前状态区应展示鱼竿技能");
 assert.match(upgradeListHtml, /技能/, "鱼竿列表应展示各鱼竿技能说明");
 assert.match(achievementListHtml, /长期奖励：/, "成就面板应展示长期奖励说明");
+
+evaluate(context, `
+  state = migrateState({
+    ...DEFAULT_STATE,
+    epochFishery: { amber: 12, level: 3, habitats: { nursery: 3, reef: 3, archive: 3 } },
+    cosmicRing: { fibers: 120, activeNode: null, completedNodes: { flow: true }, nodeLevels: { flow: 1, lure: 0, market: 0, harbor: 0, voyage: 0, fold: 0 } },
+    causalTide: { shells: 24, selectedLaw: 'steady', selectedDepth: 1, activeReturn: null, maxDepth: 4, completedLaws: { steady: true }, calibrations: { anchor: 1, loom: 0, seed: 0, edict: 0 } },
+    originCosmos: { seeds: 3, level: 1, lineages: { flow: 1, deep: 0, harbor: 0, law: 0 }, lockedTraits: { selected: 'ring_flow' } }
+  });
+  renderPostStellarSystems();
+`);
+assert.match(evaluate(context, "document.getElementById('cosmicRingList').innerHTML"), /星环网络/, "星环面板应渲染节点网络入口");
+assert.match(evaluate(context, "document.getElementById('causalTideList').innerHTML"), /因果潮汐/, "因果面板应渲染回潮入口");
+assert.match(evaluate(context, "document.getElementById('originList').innerHTML"), /归源航迁/, "归源面板应渲染航迁入口");
 
 console.log("endgame-balance-smoke passed");

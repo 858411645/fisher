@@ -1207,6 +1207,21 @@ button:disabled {
           <div class="essence-line" id="epochText">纪元琥珀 0</div>
           <div class="system-list" id="epochList"></div>
         </div>
+        <div class="panel">
+          <h2>星环织网 <span class="small" id="cosmicRingStageText">纪元门槛解锁</span></h2>
+          <div class="essence-line" id="cosmicRingText">星环纤维 0</div>
+          <div class="system-list" id="cosmicRingList"></div>
+        </div>
+        <div class="panel">
+          <h2>因果潮汐 <span class="small" id="causalTideStageText">星环门槛解锁</span></h2>
+          <div class="essence-line" id="causalTideText">因果贝壳 0</div>
+          <div class="system-list" id="causalTideList"></div>
+        </div>
+        <div class="panel">
+          <h2>归源渔宙 <span class="small" id="originStageText">因果门槛解锁</span></h2>
+          <div class="essence-line" id="originText">归源星种 0</div>
+          <div class="system-list" id="originList"></div>
+        </div>
       </div>
     </section>
 
@@ -1314,6 +1329,12 @@ const VOID_TRACE_UNLOCK = 160;
 const VOID_ROUTE_UNLOCK_COUNT = 2;
 const EPOCH_PEARL_UNLOCK = 8;
 const EPOCH_DEPTH_UNLOCK = 3;
+const RING_EPOCH_UNLOCK = 3;
+const RING_HABITAT_UNLOCK = 9;
+const CAUSAL_FIBER_UNLOCK = 120;
+const CAUSAL_NODE_UNLOCK_COUNT = 6;
+const ORIGIN_SHELL_UNLOCK = 24;
+const ORIGIN_DEPTH_UNLOCK = 4;
 const ENDLESS_ROD_NAMES = ["潮汐纪元", "深渊纪元", "星海纪元", "虚空纪元", "永恒纪元"];
 
 const RESEARCH_TYPES = [
@@ -1426,6 +1447,50 @@ const EPOCH_HABITATS = [
   { id: "nursery", name: "星苗鱼群", desc: "速度 +15%，售价 +10%，鱼市乘区 x1.08，远征实力 +40", baseCost: 2, effects: { speed: 0.15, sell: 0.10, sellMultiplier: 0.08, expeditionPower: 40 } },
   { id: "reef", name: "辉光礁槽", desc: "稀有 +20%，售价 +15%，高稀有乘区 x1.30", baseCost: 3, effects: { rare: 0.20, sell: 0.15, rareSellMultiplier: 0.30 } },
   { id: "archive", name: "纪元洄游池", desc: "离线 +180小时，星尘 +40%，航迹 +25%，售价 +20%，鱼市乘区 x1.25", baseCost: 4, effects: { offlineHours: 180, stardustGain: 0.40, trailGain: 0.25, sell: 0.20, sellMultiplier: 0.25 } }
+];
+
+const COSMIC_RING_NODES = [
+  { id: "flow", name: "速流星结", style: "速度 / 启动压缩", baseTarget: 210, fiberReward: 24, baseCost: 18, effects: { speed: 0.06, expeditionPower: 30, ringPower: 18 } },
+  { id: "lure", name: "深遗星结", style: "稀有 / 高价发现", baseTarget: 240, fiberReward: 28, baseCost: 22, effects: { rare: 0.07, rareSellMultiplier: 0.10, ringPower: 14 } },
+  { id: "market", name: "星市星结", style: "售价 / 市场乘区", baseTarget: 260, fiberReward: 30, baseCost: 24, effects: { sell: 0.06, sellMultiplier: 0.10, ringPower: 12 } },
+  { id: "harbor", name: "长泊星结", style: "离线 / 长挂机", baseTarget: 280, fiberReward: 32, baseCost: 26, effects: { offlineHours: 180, ringPower: 12 } },
+  { id: "voyage", name: "远航星结", style: "远征 / 高层收益", baseTarget: 310, fiberReward: 36, baseCost: 30, effects: { expeditionPower: 90, trailGain: 0.14, ringPower: 18 } },
+  { id: "fold", name: "折返星结", style: "重置 / 资源回转", baseTarget: 340, fiberReward: 40, baseCost: 34, effects: { stardustGain: 0.10, pearlGain: 0.08, amberGain: 0.10, ringPower: 24 } }
+];
+
+const CAUSAL_LAWS = [
+  { id: "steady", name: "稳态回潮", desc: "奖励 x1.0，速度惩罚较低", multiplier: 1, penalties: { speedPenalty: 0.12 } },
+  { id: "inverse", name: "逆价回潮", desc: "奖励 x1.25，售价乘区受限", multiplier: 1.25, penalties: { speedPenalty: 0.10, sellMultiplier: 0.72 } },
+  { id: "silent", name: "寂海回潮", desc: "奖励 x1.45，稀有和离线受限", multiplier: 1.45, penalties: { rarePenalty: 0.20, offlineHours: -48 } },
+  { id: "broken", name: "断星回潮", desc: "奖励 x1.7，速度和稀有受限", multiplier: 1.7, penalties: { speedPenalty: 0.24, rarePenalty: 0.16 } }
+];
+
+const CAUSAL_DEPTHS = [
+  { level: 1, name: "浅回 1", target: 180, multiplier: 1, penaltyScale: 1 },
+  { level: 2, name: "中回 2", target: 290, multiplier: 1.35, penaltyScale: 1.3 },
+  { level: 3, name: "深回 3", target: 430, multiplier: 1.8, penaltyScale: 1.65 },
+  { level: 4, name: "归潮 4", target: 620, multiplier: 2.4, penaltyScale: 2.05 }
+];
+
+const CAUSAL_CALIBRATIONS = [
+  { id: "anchor", name: "稳相锚", desc: "因果惩罚 -8%，速度 +4%", baseCost: 4, effects: { causalPenaltyReduction: 0.08, speed: 0.04 } },
+  { id: "loom", name: "织网尺", desc: "星环纤维 +15%，航迹 +8%，琥珀 +8%", baseCost: 6, effects: { ringFiberGain: 0.15, trailGain: 0.08, amberGain: 0.08 } },
+  { id: "seed", name: "星种盘", desc: "归源星种 +12%，珍珠 +8%", baseCost: 8, effects: { originSeedGain: 0.12, pearlGain: 0.08 } },
+  { id: "edict", name: "律令镜", desc: "虚空惩罚 -5%，高稀有乘区 x1.10", baseCost: 10, effects: { voidPenaltyReduction: 0.05, rareSellMultiplier: 0.10 } }
+];
+
+const ORIGIN_LINEAGES = [
+  { id: "flow", name: "速流谱系", desc: "速度 +5%，远征实力 +30，星环建设力 +10", baseCost: 3, effects: { speed: 0.05, expeditionPower: 30, ringPower: 10 } },
+  { id: "deep", name: "深遗谱系", desc: "稀有 +7%，高稀有乘区 x1.10", baseCost: 4, effects: { rare: 0.07, rareSellMultiplier: 0.10 } },
+  { id: "harbor", name: "港湾谱系", desc: "离线 +240小时，鱼市乘区 x1.07，纤维 +10%", baseCost: 5, effects: { offlineHours: 240, sellMultiplier: 0.07, ringFiberGain: 0.10 } },
+  { id: "law", name: "律令谱系", desc: "因果惩罚 -5%，贝壳 +12%，星种 +5%", baseCost: 6, effects: { causalPenaltyReduction: 0.05, causalShellGain: 0.12, originSeedGain: 0.05 } }
+];
+
+const ORIGIN_TRAITS = [
+  { id: "ring_flow", name: "速流遗传", desc: "保留一段星环启动优势：速度 +8%，建设力 +20", effects: { speed: 0.08, ringPower: 20 } },
+  { id: "ring_market", name: "星市遗传", desc: "保留一段市场网络：鱼市乘区 x1.12", effects: { sellMultiplier: 0.12 } },
+  { id: "causal_anchor", name: "稳相遗传", desc: "保留一段因果稳定性：因果惩罚 -10%", effects: { causalPenaltyReduction: 0.10 } },
+  { id: "origin_seed", name: "星种遗传", desc: "保留一段归源回声：星种 +10%，贝壳 +6%", effects: { originSeedGain: 0.10, causalShellGain: 0.06 } }
 ];
 
 const CHALLENGES = [
@@ -1646,6 +1711,27 @@ const DEFAULT_STATE = {
     amber: 0,
     level: 0,
     habitats: { nursery: 0, reef: 0, archive: 0 }
+  },
+  cosmicRing: {
+    fibers: 0,
+    activeNode: null,
+    completedNodes: {},
+    nodeLevels: { flow: 0, lure: 0, market: 0, harbor: 0, voyage: 0, fold: 0 }
+  },
+  causalTide: {
+    shells: 0,
+    selectedLaw: "steady",
+    selectedDepth: 1,
+    activeReturn: null,
+    maxDepth: 0,
+    completedLaws: {},
+    calibrations: { anchor: 0, loom: 0, seed: 0, edict: 0 }
+  },
+  originCosmos: {
+    seeds: 0,
+    level: 0,
+    lineages: { flow: 0, deep: 0, harbor: 0, law: 0 },
+    lockedTraits: { selected: null }
   }
 };
 
@@ -1654,20 +1740,21 @@ const PRESTIGE_CARRY_FIELDS = [
   "tideEssence", "fleetLevel", "research", "ascensionLevel", "automation",
   "autoPrestigeMinGain", "autoComboUnlocked", "activeChallenge", "completedChallenges", "stardust",
   "stellarLevel", "stellarUpgrades", "activeConstellation", "stellarResonance",
-  "starSea", "voidTrench", "epochFishery"
+  "starSea", "voidTrench", "epochFishery", "cosmicRing", "causalTide", "originCosmos"
 ];
 
 const ASCENSION_CARRY_FIELDS = [
   "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "ascensionLevel",
   "automation", "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stardust",
   "stellarLevel", "stellarUpgrades", "activeConstellation", "stellarResonance",
-  "starSea", "voidTrench", "epochFishery"
+  "starSea", "voidTrench", "epochFishery", "cosmicRing", "causalTide", "originCosmos"
 ];
 
 const STELLAR_CARRY_FIELDS = [
   "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "automation",
   "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stardust", "stellarLevel",
-  "stellarUpgrades", "stellarResonance", "starSea", "voidTrench", "epochFishery"
+  "stellarUpgrades", "stellarResonance", "starSea", "voidTrench", "epochFishery",
+  "cosmicRing", "causalTide", "originCosmos"
 ];
 
 const CHALLENGE_CARRY_FIELDS = [
@@ -1675,18 +1762,31 @@ const CHALLENGE_CARRY_FIELDS = [
   "tideEssence", "fleetLevel", "research", "ascensionLevel", "automation",
   "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stardust", "stellarLevel",
   "stellarUpgrades", "activeConstellation", "stellarResonance", "starSea",
-  "voidTrench", "epochFishery"
+  "voidTrench", "epochFishery", "cosmicRing", "causalTide", "originCosmos"
 ];
 
 const VOID_DIVE_CARRY_FIELDS = [
   "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "automation",
   "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stardust", "stellarLevel",
-  "stellarUpgrades", "stellarResonance", "starSea", "voidTrench", "epochFishery"
+  "stellarUpgrades", "stellarResonance", "starSea", "voidTrench", "epochFishery",
+  "cosmicRing", "causalTide", "originCosmos"
 ];
 
 const EPOCH_RESET_CARRY_FIELDS = [
   "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "automation",
-  "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stellarResonance", "epochFishery"
+  "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stellarResonance",
+  "epochFishery", "cosmicRing", "causalTide", "originCosmos"
+];
+
+const CAUSAL_RETURN_CARRY_FIELDS = [
+  "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "automation",
+  "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "stellarResonance",
+  "cosmicRing", "causalTide", "originCosmos"
+];
+
+const ORIGIN_RESET_CARRY_FIELDS = [
+  "achievements", "lifetimeCatches", "lifetimeSold", "bestRodIndex", "automation",
+  "autoPrestigeMinGain", "autoComboUnlocked", "completedChallenges", "originCosmos"
 ];
 
 let state = structuredCloneSafe(DEFAULT_STATE);
@@ -1722,7 +1822,13 @@ function createDerivedBonusBucket() {
     trailGain: 0,
     stardustGain: 0,
     pearlGain: 0,
-    voidPenaltyReduction: 0
+    voidPenaltyReduction: 0,
+    amberGain: 0,
+    ringPower: 0,
+    ringFiberGain: 0,
+    causalPenaltyReduction: 0,
+    causalShellGain: 0,
+    originSeedGain: 0
   };
 }
 
@@ -1909,13 +2015,13 @@ function getProgressionBonuses(source = state) {
   const stellar = getStellarBonuses(source);
   const stageChoice = getStageChoiceEffects(source);
   const highLayer = getHighLayerBonuses(source);
-  const voidDive = getVoidDiveEffects(source);
   const achievement = getAchievementRewardEffects(source);
+  const challengeEffects = getChallengeEffects(source);
   return {
     speed: fleet.speed + research.speed + ascension.speed + challenge.speed + stellar.speed + stageChoice.speed + highLayer.speed,
     rare: research.rare + ascension.rare + challenge.rare + stellar.rare + stageChoice.rare + highLayer.rare + achievement.rare,
     sell: fleet.sell + research.sell + ascension.sell + challenge.sell + stellar.sell + stageChoice.sell + highLayer.sell + achievement.sell,
-    offlineHours: research.offlineHours + ascension.offlineHours + stellar.offlineHours + stageChoice.offlineHours + highLayer.offlineHours + voidDive.offlineHours + achievement.offlineHours
+    offlineHours: research.offlineHours + ascension.offlineHours + stellar.offlineHours + stageChoice.offlineHours + highLayer.offlineHours + challengeEffects.offlineHours + achievement.offlineHours
   };
 }
 
@@ -1962,6 +2068,33 @@ function getEpochHabitatLevel(id, source = state) {
 function getEpochHabitatCost(id) {
   const config = EPOCH_HABITATS.find(item => item.id === id);
   return config ? config.baseCost * Math.pow(getEpochHabitatLevel(id) + 1, 2) : Infinity;
+}
+
+function getCosmicNodeLevel(id, source = state) {
+  return Number(source.cosmicRing?.nodeLevels?.[id] || 0);
+}
+
+function getCosmicNodeCost(id) {
+  const config = COSMIC_RING_NODES.find(item => item.id === id);
+  return config ? config.baseCost * Math.pow(getCosmicNodeLevel(id) + 1, 2) : Infinity;
+}
+
+function getCausalCalibrationLevel(id, source = state) {
+  return Number(source.causalTide?.calibrations?.[id] || 0);
+}
+
+function getCausalCalibrationCost(id) {
+  const config = CAUSAL_CALIBRATIONS.find(item => item.id === id);
+  return config ? config.baseCost * Math.pow(getCausalCalibrationLevel(id) + 1, 2) : Infinity;
+}
+
+function getOriginLineageLevel(id, source = state) {
+  return Number(source.originCosmos?.lineages?.[id] || 0);
+}
+
+function getOriginLineageCost(id) {
+  const config = ORIGIN_LINEAGES.find(item => item.id === id);
+  return config ? config.baseCost * Math.pow(getOriginLineageLevel(id) + 1, 2) : Infinity;
 }
 
 function getCompletedChallengeCount(source = state) {
@@ -2012,6 +2145,11 @@ function getHighLayerBonuses(source = state) {
   STAR_SEA_MODULES.forEach(item => mergeDerivedEffects(bonus, item.effects, getStarSeaModuleLevel(item.id, source)));
   VOID_ADAPTATIONS.forEach(item => mergeDerivedEffects(bonus, item.effects, getVoidAdaptationLevel(item.id, source)));
   EPOCH_HABITATS.forEach(item => mergeDerivedEffects(bonus, item.effects, getEpochHabitatLevel(item.id, source)));
+  COSMIC_RING_NODES.forEach(item => mergeDerivedEffects(bonus, item.effects, getCosmicNodeLevel(item.id, source)));
+  CAUSAL_CALIBRATIONS.forEach(item => mergeDerivedEffects(bonus, item.effects, getCausalCalibrationLevel(item.id, source)));
+  ORIGIN_LINEAGES.forEach(item => mergeDerivedEffects(bonus, item.effects, getOriginLineageLevel(item.id, source)));
+  const trait = ORIGIN_TRAITS.find(item => item.id === source.originCosmos?.lockedTraits?.selected);
+  if (trait) mergeDerivedEffects(bonus, trait.effects);
   const epochLevel = Number(source.epochFishery?.level || 0);
   bonus.sell += epochLevel * 0.02;
   bonus.expeditionPower += epochLevel * 5;
@@ -2094,6 +2232,128 @@ function isEpochUnlocked(source = state) {
     (source.voidTrench?.maxDepth || 0) >= EPOCH_DEPTH_UNLOCK;
 }
 
+function getEpochHabitatTotal(source = state) {
+  return Object.values(source.epochFishery?.habitats || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+}
+
+function getCosmicNode(id) {
+  return COSMIC_RING_NODES.find(item => item.id === id) || COSMIC_RING_NODES[0];
+}
+
+function getCompletedCosmicNodeCount(source = state) {
+  const completed = source.cosmicRing?.completedNodes || {};
+  return COSMIC_RING_NODES.filter(item => completed[item.id]).length;
+}
+
+function getCosmicRingLevelTotal(source = state) {
+  return Object.values(source.cosmicRing?.nodeLevels || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+}
+
+function isCosmicRingUnlocked(source = state) {
+  return Number(source.epochFishery?.level || 0) >= RING_EPOCH_UNLOCK ||
+    getEpochHabitatTotal(source) >= RING_HABITAT_UNLOCK ||
+    getCompletedCosmicNodeCount(source) > 0 ||
+    (source.cosmicRing?.fibers || 0) > 0;
+}
+
+function getCosmicRingBuildPower(source = state) {
+  const endlessTier = Math.max(0, getBestRodIndex(source) - ENDLESS_ROD_START + 1);
+  const lifetimePower = Math.floor(Math.log10(Math.max(1, source.lifetimeCatches || 0)) * 10);
+  return Math.floor(
+    Number(source.epochFishery?.level || 0) * 35 +
+    getEpochHabitatTotal(source) * 12 +
+    getCompletedExpeditionCount(source) * 20 +
+    Number(source.voidTrench?.maxDepth || 0) * 30 +
+    endlessTier * 15 +
+    getHighLayerBonuses(source).ringPower +
+    lifetimePower
+  );
+}
+
+function getCosmicNodeTarget(node, source = state) {
+  const level = getCosmicNodeLevel(node.id, source);
+  const completed = getCompletedCosmicNodeCount(source);
+  return Math.floor(node.baseTarget * (1 + level * 0.35 + completed * 0.12));
+}
+
+function getCausalLaw(id) {
+  return CAUSAL_LAWS.find(item => item.id === id) || CAUSAL_LAWS[0];
+}
+
+function getCausalDepth(level) {
+  return CAUSAL_DEPTHS.find(item => item.level === Number(level)) || CAUSAL_DEPTHS[0];
+}
+
+function getCompletedCausalLawCount(source = state) {
+  const completed = source.causalTide?.completedLaws || {};
+  return CAUSAL_LAWS.filter(item => completed[item.id]).length;
+}
+
+function isCausalUnlocked(source = state) {
+  return (source.cosmicRing?.fibers || 0) >= CAUSAL_FIBER_UNLOCK ||
+    getCompletedCosmicNodeCount(source) >= CAUSAL_NODE_UNLOCK_COUNT ||
+    getCompletedCausalLawCount(source) > 0 ||
+    (source.causalTide?.shells || 0) > 0;
+}
+
+function getCausalReturnEffects(source = state) {
+  const active = source.causalTide?.activeReturn;
+  const neutral = { speedPenalty: 0, sellMultiplier: 1, rarePenalty: 0, offlineHours: 0 };
+  if (!active) return neutral;
+  const law = getCausalLaw(active.law);
+  const depth = getCausalDepth(active.depth);
+  const reduction = clamp(getHighLayerBonuses(source).causalPenaltyReduction, 0, 0.8);
+  const scale = depth.penaltyScale * (1 - reduction);
+  const penalties = law.penalties || {};
+  return {
+    speedPenalty: (penalties.speedPenalty || 0) * scale,
+    sellMultiplier: Math.max(0.1, 1 - (1 - (penalties.sellMultiplier ?? 1)) * scale),
+    rarePenalty: (penalties.rarePenalty || 0) * scale,
+    offlineHours: (penalties.offlineHours || 0) * scale
+  };
+}
+
+function getCausalReturnTarget(active = state.causalTide?.activeReturn) {
+  return active ? getCausalDepth(active.depth).target : 0;
+}
+
+function getCausalReturnProgress(source = state) {
+  if (!source.causalTide?.activeReturn) return 0;
+  const routeScore = getCompletedExpeditionCount(source) * 16;
+  const ringScore = getCompletedCosmicNodeCount(source) * 28 + getCosmicRingLevelTotal(source) * 8;
+  return Math.floor(
+    Number(source.epochFishery?.level || 0) * 45 +
+    getEpochHabitatTotal(source) * 12 +
+    Number(source.voidTrench?.maxDepth || 0) * 24 +
+    routeScore +
+    ringScore
+  );
+}
+
+function isOriginUnlocked(source = state) {
+  return (source.causalTide?.shells || 0) >= ORIGIN_SHELL_UNLOCK ||
+    (source.causalTide?.maxDepth || 0) >= ORIGIN_DEPTH_UNLOCK ||
+    (source.originCosmos?.level || 0) > 0;
+}
+
+function getOriginLineageTotal(source = state) {
+  return Object.values(source.originCosmos?.lineages || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+}
+
+function getCheapestOriginLineageCost(source = state) {
+  return Math.min(...ORIGIN_LINEAGES.map(item => item.baseCost * Math.pow(getOriginLineageLevel(item.id, source) + 1, 2)));
+}
+
+function calculateOriginSeedGain(source = state) {
+  if (!isOriginUnlocked(source) || source.causalTide?.activeReturn) return 0;
+  const readiness = Number(source.epochFishery?.level || 0) * 2 + getEpochHabitatTotal(source) / 3 +
+    getCompletedCosmicNodeCount(source) * 2 + Number(source.causalTide?.maxDepth || 0) * 3 +
+    getCompletedCausalLawCount(source) * 2 + Math.floor(Number(source.causalTide?.shells || 0) / 6);
+  if (readiness <= 0) return 0;
+  const gain = Math.floor(readiness / 3 * (1 + getHighLayerBonuses(source).originSeedGain));
+  return Math.max(getCheapestOriginLineageCost(source), gain);
+}
+
 function getStageGuidance(source = state) {
   return [
     {
@@ -2172,6 +2432,39 @@ function getStageGuidance(source = state) {
         "纪元不是一次性爆发层，而是通过琥珀、生态和重构把星海/虚空整段启动时间越压越短。"
       ],
       graduateWhen: "生态槽形成长期闭环，且无尽鱼竿能连续推进而不再出现明显卡档。"
+    },
+    {
+      id: "ring",
+      focus: "把纪元生态织成可升级的星环网络，先完成不同节点再集中强化。",
+      resources: "星环纤维、节点首通、节点等级",
+      actions: [
+        "优先完成速度、离线和重置压缩节点，让下次高层回转明显变短。",
+        "纤维先投到能提高节点完成速度和高层收益的节点，不要只堆单一倍率。",
+        `当星环纤维达到 ${CAUSAL_FIBER_UNLOCK} 或完成 ${CAUSAL_NODE_UNLOCK_COUNT} 个节点后，准备进入因果潮汐。`
+      ],
+      graduateWhen: `星环纤维达到 ${CAUSAL_FIBER_UNLOCK}，或完成 ${CAUSAL_NODE_UNLOCK_COUNT} 个星环节点。`
+    },
+    {
+      id: "causal",
+      focus: "用回潮法则换因果贝壳，先稳完成再推深度。",
+      resources: "因果贝壳、最高回潮深度、法则完成数",
+      actions: [
+        "先跑稳态或低深度回潮，拿第一批贝壳升级降低惩罚的校准。",
+        "每次提高深度前确认当前惩罚和奖励倍率，避免把回潮当普通刷资源。",
+        `当贝壳达到 ${ORIGIN_SHELL_UNLOCK} 或最高深度达到 ${ORIGIN_DEPTH_UNLOCK} 后，准备归源航迁。`
+      ],
+      graduateWhen: `因果贝壳达到 ${ORIGIN_SHELL_UNLOCK}，或最高回潮深度达到 ${ORIGIN_DEPTH_UNLOCK}。`
+    },
+    {
+      id: "origin",
+      focus: "用归源航迁换星种，再用谱系永久塑形整个宇宙循环。",
+      resources: "归源星种、归源等级、谱系等级、锁定特性",
+      actions: [
+        "只在预览收益足够购买至少一个谱系升级时归源，避免空转重置。",
+        "前几次优先速流和港湾谱系，先压缩从普通轮次到星环的启动时间。",
+        "用锁定特性保留一个最能代表本轮策略的星环或因果优势。"
+      ],
+      graduateWhen: "形成稳定归源循环；未来扩展可由归源 Lv.3 且谱系总等级 12 打开。"
     }
   ];
 }
@@ -2183,6 +2476,10 @@ function getStageSummary(source = state) {
   const starSeaReady = isStarSeaUnlocked(source);
   const voidReady = isVoidUnlocked(source);
   const epochReady = isEpochUnlocked(source) || (source.epochFishery?.level || 0) > 0;
+  const ringReady = isCosmicRingUnlocked(source);
+  const causalReady = isCausalUnlocked(source);
+  const originReady = isOriginUnlocked(source);
+  const highStageReady = starSeaReady || voidReady || epochReady || ringReady || causalReady || originReady;
   return [
     {
       id: "core",
@@ -2190,7 +2487,7 @@ function getStageSummary(source = state) {
       name: "普通轮次",
       metric: `${getBestRodIndex(source) + 1} 阶`,
       hint: "金币、鱼竿、鱼获与离线基础循环。",
-      current: source.prestigeLevel === 0 && source.ascensionLevel === 0 && source.stellarLevel === 0,
+      current: source.prestigeLevel === 0 && source.ascensionLevel === 0 && source.stellarLevel === 0 && !highStageReady,
       done: source.prestigeLevel > 0
     },
     {
@@ -2199,7 +2496,7 @@ function getStageSummary(source = state) {
       name: "转生",
       metric: `Lv.${source.prestigeLevel || 0}`,
       hint: `潮汐精华 ${formatNumber(source.tideEssence || 0)} / 船队 ${formatNumber(source.fleetLevel || 0)}`,
-      current: (source.prestigeLevel || 0) > 0 && (source.ascensionLevel || 0) === 0,
+      current: (source.prestigeLevel || 0) > 0 && (source.ascensionLevel || 0) === 0 && !highStageReady,
       done: source.ascensionLevel > 0
     },
     {
@@ -2208,7 +2505,7 @@ function getStageSummary(source = state) {
       name: "星图",
       metric: `Lv.${source.ascensionLevel || 0}`,
       hint: `研究 ${formatNumber(getResearchTotal(source))} / 挑战 ${formatNumber(getCompletedChallengeCount(source))}`,
-      current: (source.ascensionLevel || 0) > 0 && (source.stellarLevel || 0) === 0,
+      current: (source.ascensionLevel || 0) > 0 && (source.stellarLevel || 0) === 0 && !highStageReady,
       done: stellarReady
     },
     {
@@ -2217,7 +2514,7 @@ function getStageSummary(source = state) {
       name: "星核",
       metric: `Lv.${source.stellarLevel || 0}`,
       hint: `星尘 ${formatNumber(source.stardust || 0)} / 共振 ${source.stellarResonance ? "已选" : "未选"}`,
-      current: (source.stellarLevel || 0) > 0 && !starSeaReady,
+      current: (source.stellarLevel || 0) > 0 && !starSeaReady && !highStageReady,
       done: starSeaReady
     },
     {
@@ -2245,10 +2542,40 @@ function getStageSummary(source = state) {
       step: "Stage 7",
       name: "纪元",
       metric: `Lv.${source.epochFishery?.level || 0}`,
-      hint: `琥珀 ${formatNumber(source.epochFishery?.amber || 0)} / 生态 ${formatNumber(Object.values(source.epochFishery?.habitats || {}).reduce((sum, value) => sum + Number(value || 0), 0))}`,
-      current: epochReady,
-      done: (source.epochFishery?.level || 0) > 0,
+      hint: `琥珀 ${formatNumber(source.epochFishery?.amber || 0)} / 生态 ${formatNumber(getEpochHabitatTotal(source))}`,
+      current: epochReady && !ringReady,
+      done: ringReady,
       locked: !epochReady
+    },
+    {
+      id: "ring",
+      step: "Stage 8",
+      name: "星环",
+      metric: `${getCompletedCosmicNodeCount(source)}/${COSMIC_RING_NODES.length}`,
+      hint: `纤维 ${formatNumber(source.cosmicRing?.fibers || 0)} / 节点等级 ${formatNumber(getCosmicRingLevelTotal(source))}`,
+      current: ringReady && !causalReady,
+      done: causalReady,
+      locked: !ringReady
+    },
+    {
+      id: "causal",
+      step: "Stage 9",
+      name: "因果",
+      metric: `深度 ${source.causalTide?.maxDepth || 0}`,
+      hint: `贝壳 ${formatNumber(source.causalTide?.shells || 0)} / 法则 ${formatNumber(getCompletedCausalLawCount(source))}`,
+      current: causalReady && !originReady,
+      done: originReady,
+      locked: !causalReady
+    },
+    {
+      id: "origin",
+      step: "Stage 10",
+      name: "归源",
+      metric: `Lv.${source.originCosmos?.level || 0}`,
+      hint: `星种 ${formatNumber(source.originCosmos?.seeds || 0)} / 谱系 ${formatNumber(getOriginLineageTotal(source))}`,
+      current: originReady,
+      done: (source.originCosmos?.level || 0) > 0,
+      locked: !originReady
     }
   ];
 }
@@ -2276,9 +2603,12 @@ function getActionPlanMetrics(stageId, source = state) {
   const nextRodCost = nextRod ? getRodCost(nextRodIndex, source) : 1;
   const autoUnlocked = ["sell", "rod", "prestige"].filter(id => isAutomationUnlocked(id, source)).length;
   const nextRoute = STAR_SEA_ROUTES.find(route => !source.starSea?.completedRoutes?.[route.id]) || STAR_SEA_ROUTES[0];
-  const habitatTotal = Object.values(source.epochFishery?.habitats || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+  const habitatTotal = getEpochHabitatTotal(source);
   const adaptationTotal = Object.values(source.voidTrench?.adaptations || {}).reduce((sum, value) => sum + Number(value || 0), 0);
   const endlessTier = Math.max(0, getBestRodIndex(source) - ENDLESS_ROD_START + 1);
+  const activeNode = getCosmicNode(source.cosmicRing?.activeNode || COSMIC_RING_NODES[0].id);
+  const activeReturn = source.causalTide?.activeReturn;
+  const lineageCost = getCheapestOriginLineageCost(source);
   const byStage = {
     core: [
       makeActionMetric(nextRod ? `购买 ${nextRod.name}` : "推进无尽鱼竿", source.gold, nextRodCost, nextRod && source.gold >= nextRodCost ? "金币已够" : "继续捕鱼"),
@@ -2314,6 +2644,21 @@ function getActionPlanMetrics(stageId, source = state) {
       makeActionMetric("纪元等级", source.epochFishery?.level || 0, 3, "稳定重构", "级"),
       makeActionMetric("生态槽等级", habitatTotal, 9, "建立长期反馈", "级"),
       makeActionMetric("无尽鱼竿", endlessTier, 5, "压缩高层回转", "阶")
+    ],
+    ring: [
+      makeActionMetric("节点首通", getCompletedCosmicNodeCount(source), CAUSAL_NODE_UNLOCK_COUNT, "打开因果门槛"),
+      makeActionMetric("纤维储备", source.cosmicRing?.fibers || 0, CAUSAL_FIBER_UNLOCK, "强化节点"),
+      makeActionMetric("星环建设力", getCosmicRingBuildPower(source), getCosmicNodeTarget(activeNode, source), `目标 ${activeNode.name}`)
+    ],
+    causal: [
+      makeActionMetric("贝壳储备", source.causalTide?.shells || 0, ORIGIN_SHELL_UNLOCK, "打开归源门槛"),
+      makeActionMetric("最高回潮", source.causalTide?.maxDepth || 0, ORIGIN_DEPTH_UNLOCK, "提高深度", "层"),
+      makeActionMetric("回潮进度", getCausalReturnProgress(source), activeReturn ? getCausalReturnTarget(activeReturn) : CAUSAL_DEPTHS[0].target, activeReturn ? "完成当前回潮" : "启动回潮")
+    ],
+    origin: [
+      makeActionMetric("本次星种", calculateOriginSeedGain(source), lineageCost, "够一次谱系升级"),
+      makeActionMetric("归源等级", source.originCosmos?.level || 0, 3, "稳定归源循环", "级"),
+      makeActionMetric("谱系总级", getOriginLineageTotal(source), 12, "未来扩展信号", "级")
     ]
   };
   return byStage[stageId] || byStage.core;
@@ -2354,11 +2699,13 @@ function getActiveChallenge(source = state) {
 function getChallengeEffects(source = state) {
   const challenge = getActiveChallenge(source);
   const dive = getVoidDiveEffects(source);
+  const causal = getCausalReturnEffects(source);
   const penalties = challenge?.penalties || {};
   return {
-    speedPenalty: Number(penalties.speedPenalty || 0) + dive.speedPenalty,
-    sellMultiplier: Number(penalties.sellMultiplier ?? 1) * dive.sellMultiplier,
-    rarePenalty: Number(penalties.rarePenalty || 0) + dive.rarePenalty
+    speedPenalty: Number(penalties.speedPenalty || 0) + dive.speedPenalty + causal.speedPenalty,
+    sellMultiplier: Number(penalties.sellMultiplier ?? 1) * dive.sellMultiplier * causal.sellMultiplier,
+    rarePenalty: Number(penalties.rarePenalty || 0) + dive.rarePenalty + causal.rarePenalty,
+    offlineHours: dive.offlineHours + causal.offlineHours
   };
 }
 
@@ -2679,6 +3026,49 @@ function migrateState(raw) {
   };
   EPOCH_HABITATS.forEach(item => {
     merged.epochFishery.habitats[item.id] = Number(merged.epochFishery.habitats[item.id] || 0);
+  });
+  const rawRing = raw.cosmicRing || {};
+  merged.cosmicRing = {
+    fibers: Number(rawRing.fibers || 0),
+    activeNode: COSMIC_RING_NODES.some(item => item.id === rawRing.activeNode) ? rawRing.activeNode : null,
+    completedNodes: { ...fresh.cosmicRing.completedNodes, ...(rawRing.completedNodes || {}) },
+    nodeLevels: { ...fresh.cosmicRing.nodeLevels, ...(rawRing.nodeLevels || {}) }
+  };
+  COSMIC_RING_NODES.forEach(item => {
+    merged.cosmicRing.completedNodes[item.id] = Boolean(merged.cosmicRing.completedNodes[item.id]);
+    merged.cosmicRing.nodeLevels[item.id] = Number(merged.cosmicRing.nodeLevels[item.id] || 0);
+  });
+  const rawCausal = raw.causalTide || {};
+  const selectedLaw = CAUSAL_LAWS.some(item => item.id === rawCausal.selectedLaw) ? rawCausal.selectedLaw : fresh.causalTide.selectedLaw;
+  const selectedCausalDepth = CAUSAL_DEPTHS.some(item => item.level === Number(rawCausal.selectedDepth)) ? Number(rawCausal.selectedDepth) : fresh.causalTide.selectedDepth;
+  const activeReturn = rawCausal.activeReturn || null;
+  const activeLaw = CAUSAL_LAWS.some(item => item.id === activeReturn?.law) ? activeReturn.law : null;
+  const activeReturnDepth = CAUSAL_DEPTHS.some(item => item.level === Number(activeReturn?.depth)) ? Number(activeReturn.depth) : null;
+  merged.causalTide = {
+    shells: Number(rawCausal.shells || 0),
+    selectedLaw,
+    selectedDepth: selectedCausalDepth,
+    activeReturn: activeLaw && activeReturnDepth ? { law: activeLaw, depth: activeReturnDepth } : null,
+    maxDepth: Number(rawCausal.maxDepth || 0),
+    completedLaws: { ...fresh.causalTide.completedLaws, ...(rawCausal.completedLaws || {}) },
+    calibrations: { ...fresh.causalTide.calibrations, ...(rawCausal.calibrations || {}) }
+  };
+  CAUSAL_LAWS.forEach(item => {
+    merged.causalTide.completedLaws[item.id] = Boolean(merged.causalTide.completedLaws[item.id]);
+  });
+  CAUSAL_CALIBRATIONS.forEach(item => {
+    merged.causalTide.calibrations[item.id] = Number(merged.causalTide.calibrations[item.id] || 0);
+  });
+  const rawOrigin = raw.originCosmos || {};
+  const selectedTrait = ORIGIN_TRAITS.some(item => item.id === rawOrigin.lockedTraits?.selected) ? rawOrigin.lockedTraits.selected : null;
+  merged.originCosmos = {
+    seeds: Number(rawOrigin.seeds || 0),
+    level: Number(rawOrigin.level || 0),
+    lineages: { ...fresh.originCosmos.lineages, ...(rawOrigin.lineages || {}) },
+    lockedTraits: { ...fresh.originCosmos.lockedTraits, ...(rawOrigin.lockedTraits || {}), selected: selectedTrait }
+  };
+  ORIGIN_LINEAGES.forEach(item => {
+    merged.originCosmos.lineages[item.id] = Number(merged.originCosmos.lineages[item.id] || 0);
   });
   merged.autoComboUnlocked = Boolean(raw.autoComboUnlocked || merged.prestigeLevel >= 20);
   merged.lastSaveTime = Number(raw.lastSaveTime || Date.now());
@@ -3247,7 +3637,7 @@ function calculateEpochAmberGain() {
   const routeScore = getCompletedExpeditionCount() * 2;
   const pearlScore = Math.floor(state.voidTrench.pearls / 2);
   const depthScore = state.voidTrench.maxDepth * 2;
-  return Math.max(1, Math.floor(((state.stellarLevel + routeScore + pearlScore + depthScore) / 3) * 2));
+  return Math.max(1, Math.floor(((state.stellarLevel + routeScore + pearlScore + depthScore) / 3) * 2 * (1 + getHighLayerBonuses().amberGain)));
 }
 
 function doEpochReset() {
@@ -3279,6 +3669,155 @@ function upgradeEpochHabitat(id) {
   state.epochFishery.amber -= cost;
   state.epochFishery.habitats[id] = getEpochHabitatLevel(id) + 1;
   showToast(`生态槽升级：${EPOCH_HABITATS.find(item => item.id === id)?.name || id}`);
+  saveGame();
+  renderAll();
+}
+
+function selectCosmicRingNode(id) {
+  if (!isCosmicRingUnlocked() || state.cosmicRing.activeNode || !COSMIC_RING_NODES.some(item => item.id === id)) return;
+  state.cosmicRing.activeNode = id;
+  showToast(`星环节点锁定：${getCosmicNode(id).name}`);
+  saveGame();
+  renderAll();
+}
+
+function completeCosmicRingNode() {
+  const node = getCosmicNode(state.cosmicRing.activeNode);
+  if (!isCosmicRingUnlocked() || !state.cosmicRing.activeNode) return;
+  if (getCosmicRingBuildPower() < getCosmicNodeTarget(node)) return;
+  const firstClear = !state.cosmicRing.completedNodes[node.id];
+  const rewardScale = firstClear ? 1 : 0.65;
+  const gain = Math.max(1, Math.floor(node.fiberReward * rewardScale * (1 + getHighLayerBonuses().ringFiberGain)));
+  state.cosmicRing.fibers += gain;
+  state.cosmicRing.completedNodes[node.id] = true;
+  state.cosmicRing.activeNode = null;
+  showToast(`星环节点完成：纤维 +${gain}`);
+  saveGame();
+  renderAll();
+}
+
+function cancelCosmicRingNode() {
+  if (!state.cosmicRing.activeNode) return;
+  state.cosmicRing.activeNode = null;
+  saveGame();
+  renderAll();
+}
+
+function upgradeCosmicRingNode(id) {
+  if (!isCosmicRingUnlocked()) return;
+  const cost = getCosmicNodeCost(id);
+  if (state.cosmicRing.fibers < cost) return;
+  state.cosmicRing.fibers -= cost;
+  state.cosmicRing.nodeLevels[id] = getCosmicNodeLevel(id) + 1;
+  showToast(`星环强化：${getCosmicNode(id).name}`);
+  saveGame();
+  renderAll();
+}
+
+function selectCausalLaw(id) {
+  if (!isCausalUnlocked() || state.causalTide.activeReturn || !CAUSAL_LAWS.some(item => item.id === id)) return;
+  state.causalTide.selectedLaw = id;
+  saveGame();
+  renderAll();
+}
+
+function selectCausalDepth(level) {
+  if (!isCausalUnlocked() || state.causalTide.activeReturn || !CAUSAL_DEPTHS.some(item => item.level === Number(level))) return;
+  state.causalTide.selectedDepth = Number(level);
+  saveGame();
+  renderAll();
+}
+
+function startCausalReturn() {
+  if (!isCausalUnlocked() || state.causalTide.activeReturn) return;
+  const law = getCausalLaw(state.causalTide.selectedLaw);
+  const depth = getCausalDepth(state.causalTide.selectedDepth);
+  const ok = confirm(`启动 ${law.name} / ${depth.name} 吗？会重置纪元及以下层级，保留星环、因果和归源资源。`);
+  if (!ok) return;
+  const causalState = { ...structuredCloneSafe(state.causalTide), activeReturn: { law: law.id, depth: depth.level } };
+  resetStateWithCarry(CAUSAL_RETURN_CARRY_FIELDS, {
+    bestRodIndex: getBestRodIndex(),
+    causalTide: causalState
+  });
+  resetCombo();
+  clearCooldown();
+  refreshMarket(true);
+  showToast(`因果回潮开始：${law.name} / ${depth.name}`);
+  saveGame();
+  renderAll();
+}
+
+function completeCausalReturn() {
+  const active = state.causalTide.activeReturn;
+  if (!active || getCausalReturnProgress() < getCausalReturnTarget(active)) return;
+  const law = getCausalLaw(active.law);
+  const depth = getCausalDepth(active.depth);
+  const gain = Math.max(1, Math.floor((3 + depth.level * 2) * law.multiplier * depth.multiplier * (1 + getHighLayerBonuses().causalShellGain)));
+  state.causalTide.shells += gain;
+  state.causalTide.maxDepth = Math.max(state.causalTide.maxDepth, depth.level);
+  state.causalTide.completedLaws[law.id] = true;
+  state.causalTide.activeReturn = null;
+  showToast(`因果回潮完成：贝壳 +${gain}`);
+  saveGame();
+  renderAll();
+}
+
+function exitCausalReturn() {
+  if (!state.causalTide.activeReturn) return;
+  state.causalTide.activeReturn = null;
+  showToast("已退出因果回潮，本次不获得贝壳");
+  saveGame();
+  renderAll();
+}
+
+function upgradeCausalCalibration(id) {
+  if (!isCausalUnlocked()) return;
+  const cost = getCausalCalibrationCost(id);
+  if (state.causalTide.shells < cost) return;
+  state.causalTide.shells -= cost;
+  state.causalTide.calibrations[id] = getCausalCalibrationLevel(id) + 1;
+  showToast(`因果校准：${CAUSAL_CALIBRATIONS.find(item => item.id === id)?.name || id}`);
+  saveGame();
+  renderAll();
+}
+
+function doOriginMigration() {
+  const gain = calculateOriginSeedGain();
+  if (!isOriginUnlocked() || state.causalTide.activeReturn || gain < getCheapestOriginLineageCost()) return;
+  const ok = confirm(`执行归源航迁吗？获得 ${gain} 归源星种，重置普通至因果层；保留归源、成就、自动化和挑战。`);
+  if (!ok) return;
+  const originState = {
+    ...structuredCloneSafe(state.originCosmos),
+    seeds: state.originCosmos.seeds + gain,
+    level: state.originCosmos.level + 1
+  };
+  resetStateWithCarry(ORIGIN_RESET_CARRY_FIELDS, {
+    bestRodIndex: getBestRodIndex(),
+    originCosmos: originState
+  });
+  resetCombo();
+  clearCooldown();
+  refreshMarket(true);
+  showToast(`归源航迁完成：星种 +${gain}`);
+  saveGame();
+  renderAll();
+}
+
+function upgradeOriginLineage(id) {
+  if (!isOriginUnlocked()) return;
+  const cost = getOriginLineageCost(id);
+  if (state.originCosmos.seeds < cost) return;
+  state.originCosmos.seeds -= cost;
+  state.originCosmos.lineages[id] = getOriginLineageLevel(id) + 1;
+  showToast(`谱系培育：${ORIGIN_LINEAGES.find(item => item.id === id)?.name || id}`);
+  saveGame();
+  renderAll();
+}
+
+function selectOriginTrait(id) {
+  if (state.originCosmos.level <= 0 || !ORIGIN_TRAITS.some(item => item.id === id)) return;
+  state.originCosmos.lockedTraits.selected = id;
+  showToast(`锁定遗传特性：${ORIGIN_TRAITS.find(item => item.id === id)?.name || id}`);
   saveGame();
   renderAll();
 }
@@ -3565,7 +4104,7 @@ function switchLeftTab(tabId) {
   const panes = document.querySelectorAll(".tab-pane");
   const target = document.querySelector(`.left-tab-btn[data-tab="${tabId}"]`);
   if (target && target.classList.contains("locked")) {
-    const hints = { stellar: "需要转生 Lv.1 解锁", abyss: "需要更高航迹门槛解锁" };
+    const hints = { stellar: "需要转生 Lv.1 解锁", abyss: "需要虚空、纪元或更高层门槛解锁" };
     showToast(hints[tabId] || "尚未解锁");
     return;
   }
@@ -3574,13 +4113,18 @@ function switchLeftTab(tabId) {
   panes.forEach(p => p.classList.toggle("active", p.dataset.tab === tabId));
 }
 
+function isAbyssTabUnlocked(source = state) {
+  return isVoidUnlocked(source) || isEpochUnlocked(source) || isCosmicRingUnlocked(source) ||
+    isCausalUnlocked(source) || isOriginUnlocked(source);
+}
+
 function updateTabVisibility() {
   const pl = state.prestigeLevel || 0;
   const stellarBtn = document.querySelector('.left-tab-btn[data-tab="stellar"]');
   const abyssBtn = document.querySelector('.left-tab-btn[data-tab="abyss"]');
   if (stellarBtn) stellarBtn.classList.toggle("locked", pl < 1);
   if (abyssBtn) {
-    abyssBtn.classList.toggle("locked", !isVoidUnlocked());
+    abyssBtn.classList.toggle("locked", !isAbyssTabUnlocked());
   }
 }
 
@@ -3612,6 +4156,8 @@ function renderOverviewSystems(progression = getProgressionBonuses(), highLayer 
   const challengeEffects = getChallengeEffects();
   const activeRoute = getActiveExpeditionRoute();
   const activeDive = state.voidTrench.activeDive;
+  const activeNode = state.cosmicRing.activeNode;
+  const activeReturn = state.causalTide.activeReturn;
   const totalOfflineHours = OFFLINE_BASE_HOURS + state.prestigeLevel * OFFLINE_PRESTIGE_HOUR_BONUS + progression.offlineHours;
   const achievementSpeedBonus = getAchievementSpeedMultiplier() - 1;
   const displayedDerivedSpeedBonus = (1 + progression.speed) * (1 + achievementSpeedBonus) - 1;
@@ -3627,7 +4173,10 @@ function renderOverviewSystems(progression = getProgressionBonuses(), highLayer 
     { label: "星尘", value: formatNumber(state.stardust), meta: `星核 Lv.${formatNumber(state.stellarLevel)}` },
     { label: "航迹", value: formatNumber(state.starSea.traces), meta: `远征 ${formatNumber(getCompletedExpeditionCount())}/${STAR_SEA_ROUTES.length}` },
     { label: "虚空珍珠", value: formatNumber(state.voidTrench.pearls), meta: `深度 ${formatNumber(state.voidTrench.maxDepth)}` },
-    { label: "纪元琥珀", value: formatNumber(state.epochFishery.amber), meta: `纪元 Lv.${formatNumber(state.epochFishery.level)}` }
+    { label: "纪元琥珀", value: formatNumber(state.epochFishery.amber), meta: `纪元 Lv.${formatNumber(state.epochFishery.level)}` },
+    { label: "星环纤维", value: formatNumber(state.cosmicRing.fibers), meta: `节点 ${formatNumber(getCompletedCosmicNodeCount())}/${COSMIC_RING_NODES.length}` },
+    { label: "因果贝壳", value: formatNumber(state.causalTide.shells), meta: `回潮深度 ${formatNumber(state.causalTide.maxDepth)}` },
+    { label: "归源星种", value: formatNumber(state.originCosmos.seeds), meta: `归源 Lv.${formatNumber(state.originCosmos.level)}` }
   ].map(item => `<div class="resource-chip"><span class="label">${item.label}</span><b class="value">${item.value}</b><span class="meta">${item.meta}</span></div>`).join("");
   document.getElementById("stageMap").innerHTML = stageSummary.map(item => {
     const guide = guidanceById[item.id];
@@ -3669,9 +4218,13 @@ function renderOverviewSystems(progression = getProgressionBonuses(), highLayer 
       title: "当前活动",
       body: activeDive
         ? `虚空潜航进行中：${getVoidProtocol(activeDive.protocol).name} / ${getVoidDepth(activeDive.depth).name}，进度 ${formatNumber(getVoidDiveProgress())}/${formatNumber(getVoidDiveTarget(activeDive))}`
-        : activeRoute
-          ? `星海远征进行中：${activeRoute.name}，实力 ${formatNumber(getExpeditionPower())}/${formatNumber(activeRoute.power)}`
-          : "当前没有进行中的高层活动，可以推进远征、潜航或纪元经营。"
+        : activeReturn
+          ? `因果回潮进行中：${getCausalLaw(activeReturn.law).name} / ${getCausalDepth(activeReturn.depth).name}，进度 ${formatNumber(getCausalReturnProgress())}/${formatNumber(getCausalReturnTarget(activeReturn))}`
+          : activeNode
+            ? `星环织网进行中：${getCosmicNode(activeNode).name}，建设力 ${formatNumber(getCosmicRingBuildPower())}/${formatNumber(getCosmicNodeTarget(getCosmicNode(activeNode)))}`
+            : activeRoute
+              ? `星海远征进行中：${activeRoute.name}，实力 ${formatNumber(getExpeditionPower())}/${formatNumber(activeRoute.power)}`
+              : "当前没有进行中的高层活动，可以推进远征、潜航、星环或因果经营。"
     },
     {
       title: "自动化与长期目标",
@@ -3679,7 +4232,7 @@ function renderOverviewSystems(progression = getProgressionBonuses(), highLayer 
     },
     {
       title: "高层派生来源",
-      body: `星海模块、虚空适应、纪元生态已统一接入派生链。当前远征实力额外 +${formatNumber(highLayer.expeditionPower)}，航迹收益 +${Math.round(highLayer.trailGain * 100)}%。`
+      body: `星海、虚空、纪元、星环、因果和归源已统一接入派生链。远征实力 +${formatNumber(highLayer.expeditionPower)}，航迹 +${Math.round(highLayer.trailGain * 100)}%，纤维 +${Math.round(highLayer.ringFiberGain * 100)}%。`
     }
   ].map(item => `<div class="signal-item"><strong>${item.title}</strong><div class="desc">${item.body}</div></div>`).join("");
 }
@@ -3808,6 +4361,9 @@ function renderPostStellarSystems() {
   renderStarSeaSystems();
   renderVoidSystems();
   renderEpochSystems();
+  renderCosmicRingSystems();
+  renderCausalTideSystems();
+  renderOriginSystems();
 }
 
 function renderStarSeaSystems() {
@@ -3962,6 +4518,177 @@ function renderEpochHabitat(item, unlocked) {
     <div class="system-head"><span class="name">${item.name} Lv.${level}</span><span class="count">${formatNumber(cost)} 琥珀</span></div>
     <div class="desc">${item.desc}。生态槽会在纪元重构后继续保留，形成长期经营闭环。</div>
     <div class="system-actions"><button class="buy-btn" onclick="upgradeEpochHabitat('${item.id}')" ${!unlocked || state.epochFishery.amber < cost ? "disabled" : ""}>培育</button></div>
+  </div>`;
+}
+
+function renderCosmicRingSystems() {
+  const unlocked = isCosmicRingUnlocked();
+  const completed = getCompletedCosmicNodeCount();
+  document.getElementById("cosmicRingStageText").textContent = unlocked ? `节点 ${completed}/${COSMIC_RING_NODES.length}` : `纪元 Lv.${RING_EPOCH_UNLOCK} 或生态 ${RING_HABITAT_UNLOCK}`;
+  document.getElementById("cosmicRingText").textContent = `星环纤维 ${formatNumber(state.cosmicRing.fibers)} · 建设力 ${formatNumber(getCosmicRingBuildPower())}`;
+  document.getElementById("cosmicRingList").innerHTML = [
+    renderCosmicRingGoal(unlocked),
+    ...COSMIC_RING_NODES.map(node => renderCosmicRingNode(node, unlocked))
+  ].join("");
+}
+
+function renderCosmicRingGoal(unlocked) {
+  const completed = getCompletedCosmicNodeCount();
+  const progress = clamp(completed / Math.max(1, CAUSAL_NODE_UNLOCK_COUNT) * 100, 0, 100);
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">星环网络</span><span class="count">${unlocked ? (state.cosmicRing.activeNode ? getCosmicNode(state.cosmicRing.activeNode).name : "待织网") : "未解锁"}</span></div>
+    <div class="desc">把纪元生态转成可升级节点。先做不同节点首通，再用纤维强化能压缩下轮时间的节点。</div>
+    <div class="system-metric-grid">
+      <div class="system-metric"><span class="label">节点首通</span><b>${completed}/${COSMIC_RING_NODES.length}</b></div>
+      <div class="system-metric"><span class="label">节点总级</span><b>${formatNumber(getCosmicRingLevelTotal())}</b></div>
+      <div class="system-metric"><span class="label">纤维门槛</span><b>${formatNumber(state.cosmicRing.fibers)}/${CAUSAL_FIBER_UNLOCK}</b></div>
+    </div>
+    <div class="goal-bar inline-progress"><span class="goal-fill" style="width:${progress}%"></span></div>
+  </div>`;
+}
+
+function renderCosmicRingNode(node, unlocked) {
+  const level = getCosmicNodeLevel(node.id);
+  const cost = getCosmicNodeCost(node.id);
+  const target = getCosmicNodeTarget(node);
+  const power = getCosmicRingBuildPower();
+  const active = state.cosmicRing.activeNode === node.id;
+  const blocked = state.cosmicRing.activeNode && !active;
+  const completed = Boolean(state.cosmicRing.completedNodes[node.id]);
+  const progress = clamp(power / Math.max(1, target) * 100, 0, 100);
+  const runAction = active
+    ? `<button class="buy-btn" onclick="completeCosmicRingNode()" ${power < target ? "disabled" : ""}>完成节点</button><button class="ghost-btn" onclick="cancelCosmicRingNode()">重选</button>`
+    : `<button class="buy-btn" onclick="selectCosmicRingNode('${node.id}')" ${!unlocked || blocked ? "disabled" : ""}>选择节点</button>`;
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${node.name} Lv.${level}</span><span class="count">${active ? `${power}/${target}` : completed ? "已首通" : "未首通"}</span></div>
+    <div class="desc">${node.style} · 目标 ${formatNumber(target)} · 纤维 +${node.fiberReward} · ${node.desc || "强化后接入统一派生加成。"}</div>
+    ${active ? `<div class="goal-bar inline-progress"><span class="goal-fill" style="width:${progress}%"></span></div>` : ""}
+    <div class="system-actions">${runAction}<button class="ghost-btn" onclick="upgradeCosmicRingNode('${node.id}')" ${!unlocked || state.cosmicRing.fibers < cost ? "disabled" : ""}>强化 ${formatNumber(cost)}</button></div>
+  </div>`;
+}
+
+function formatPenaltySummary(effects) {
+  const parts = [];
+  if (effects.speedPenalty) parts.push(`速度惩罚 ${Math.round(effects.speedPenalty * 100)}%`);
+  if (effects.rarePenalty) parts.push(`稀有惩罚 ${Math.round(effects.rarePenalty * 100)}%`);
+  if (effects.sellMultiplier < 1) parts.push(`售价倍率 x${effects.sellMultiplier.toFixed(2)}`);
+  if (effects.offlineHours) parts.push(`离线 ${Math.round(effects.offlineHours)}h`);
+  return parts.length ? parts.join(" · ") : "无额外惩罚";
+}
+
+function renderCausalTideSystems() {
+  const unlocked = isCausalUnlocked();
+  const active = state.causalTide.activeReturn;
+  document.getElementById("causalTideStageText").textContent = unlocked ? `最高深度 ${state.causalTide.maxDepth}` : `${CAUSAL_FIBER_UNLOCK}纤维或${CAUSAL_NODE_UNLOCK_COUNT}节点`;
+  document.getElementById("causalTideText").textContent = `因果贝壳 ${formatNumber(state.causalTide.shells)} · ${active ? `回潮 ${getCausalReturnProgress()}/${getCausalReturnTarget(active)}` : "未回潮"}`;
+  document.getElementById("causalTideList").innerHTML = [
+    renderCausalLawGroup(unlocked),
+    renderCausalDepthGroup(unlocked),
+    renderCausalReturnAction(unlocked),
+    ...CAUSAL_CALIBRATIONS.map(item => renderCausalCalibration(item, unlocked))
+  ].join("");
+}
+
+function renderCausalLawGroup(unlocked) {
+  const buttons = CAUSAL_LAWS.map(item => {
+    const active = state.causalTide.selectedLaw === item.id;
+    return `<button class="${active ? "ghost-btn" : "buy-btn"}" onclick="selectCausalLaw('${item.id}')" ${!unlocked || state.causalTide.activeReturn ? "disabled" : ""}>${active ? "当前" : item.name}</button><div class="desc">${item.name}：${item.desc}</div>`;
+  }).join("");
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">回潮法则</span><span class="count">${state.causalTide.activeReturn ? "锁定中" : "选择法则"}</span></div>
+    <div class="system-actions">${buttons}</div>
+  </div>`;
+}
+
+function renderCausalDepthGroup(unlocked) {
+  const buttons = CAUSAL_DEPTHS.map(item => {
+    const active = state.causalTide.selectedDepth === item.level;
+    return `<button class="${active ? "ghost-btn" : "buy-btn"}" onclick="selectCausalDepth(${item.level})" ${!unlocked || state.causalTide.activeReturn ? "disabled" : ""}>${active ? "当前" : item.name}</button><div class="desc">${item.name}：目标 ${item.target}，奖励 x${item.multiplier}</div>`;
+  }).join("");
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">回潮深度</span><span class="count">${state.causalTide.activeReturn ? "锁定中" : "选择深度"}</span></div>
+    <div class="system-actions">${buttons}</div>
+  </div>`;
+}
+
+function renderCausalReturnAction(unlocked) {
+  const active = state.causalTide.activeReturn;
+  const law = getCausalLaw(active?.law || state.causalTide.selectedLaw);
+  const depth = getCausalDepth(active?.depth || state.causalTide.selectedDepth);
+  const effects = getCausalReturnEffects({ ...state, causalTide: { ...state.causalTide, activeReturn: { law: law.id, depth: depth.level } } });
+  const progress = active ? clamp(getCausalReturnProgress() / Math.max(1, getCausalReturnTarget(active)) * 100, 0, 100) : 0;
+  const action = active
+    ? `<button class="prestige-btn" onclick="completeCausalReturn()" ${getCausalReturnProgress() < getCausalReturnTarget(active) ? "disabled" : ""}>完成回潮</button><button class="ghost-btn" onclick="exitCausalReturn()">退出</button>`
+    : `<button class="prestige-btn" onclick="startCausalReturn()" ${!unlocked ? "disabled" : ""}>启动回潮</button>`;
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">因果潮汐</span><span class="count">${law.name} / ${depth.name}</span></div>
+    <div class="desc">启动后重置纪元及以下层级，保留星环、因果与归源。当前限制：${formatPenaltySummary(effects)}，奖励倍率 x${(law.multiplier * depth.multiplier).toFixed(2)}。</div>
+    ${active ? `<div class="goal-bar inline-progress"><span class="goal-fill" style="width:${progress}%"></span></div>` : ""}
+    <div class="system-metric-grid">
+      <div class="system-metric"><span class="label">贝壳</span><b>${formatNumber(state.causalTide.shells)}</b></div>
+      <div class="system-metric"><span class="label">最高深度</span><b>${formatNumber(state.causalTide.maxDepth)}</b></div>
+      <div class="system-metric"><span class="label">法则完成</span><b>${formatNumber(getCompletedCausalLawCount())}</b></div>
+    </div>
+    <div class="system-actions">${action}</div>
+  </div>`;
+}
+
+function renderCausalCalibration(item, unlocked) {
+  const level = getCausalCalibrationLevel(item.id);
+  const cost = getCausalCalibrationCost(item.id);
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${item.name} Lv.${level}</span><span class="count">${formatNumber(cost)} 贝壳</span></div>
+    <div class="desc">${item.desc}</div>
+    <div class="system-actions"><button class="buy-btn" onclick="upgradeCausalCalibration('${item.id}')" ${!unlocked || state.causalTide.shells < cost ? "disabled" : ""}>校准</button></div>
+  </div>`;
+}
+
+function renderOriginSystems() {
+  const unlocked = isOriginUnlocked();
+  document.getElementById("originStageText").textContent = unlocked ? `归源 Lv.${state.originCosmos.level}` : `${ORIGIN_SHELL_UNLOCK}贝壳或深度${ORIGIN_DEPTH_UNLOCK}`;
+  document.getElementById("originText").textContent = `归源星种 ${formatNumber(state.originCosmos.seeds)} · 本次航迁 +${formatNumber(calculateOriginSeedGain())}`;
+  document.getElementById("originList").innerHTML = [
+    renderOriginMigrationItem(unlocked),
+    ...ORIGIN_LINEAGES.map(item => renderOriginLineage(item, unlocked)),
+    renderOriginTraitGroup(unlocked)
+  ].join("");
+}
+
+function renderOriginMigrationItem(unlocked) {
+  const seedGain = calculateOriginSeedGain();
+  const minCost = getCheapestOriginLineageCost();
+  const blocked = state.causalTide.activeReturn || seedGain < minCost;
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">归源航迁</span><span class="count">${blocked ? "等待收益" : "可航迁"}</span></div>
+    <div class="desc">重置普通至因果层，保留归源、生命周期统计、成就、自动化和挑战。收益至少够一次谱系升级时才建议执行。</div>
+    <div class="system-metric-grid">
+      <div class="system-metric"><span class="label">本次星种</span><b>${formatNumber(seedGain)}</b></div>
+      <div class="system-metric"><span class="label">最低谱系</span><b>${formatNumber(minCost)}</b></div>
+      <div class="system-metric"><span class="label">锁定特性</span><b>${ORIGIN_TRAITS.find(item => item.id === state.originCosmos.lockedTraits?.selected)?.name || "无"}</b></div>
+    </div>
+    <div class="system-actions"><button class="prestige-btn" onclick="doOriginMigration()" ${!unlocked || blocked ? "disabled" : ""}>航迁 +${formatNumber(seedGain)}</button></div>
+  </div>`;
+}
+
+function renderOriginLineage(item, unlocked) {
+  const level = getOriginLineageLevel(item.id);
+  const cost = getOriginLineageCost(item.id);
+  return `<div class="system-item ${unlocked ? "" : "locked"}">
+    <div class="system-head"><span class="name">${item.name} Lv.${level}</span><span class="count">${formatNumber(cost)} 星种</span></div>
+    <div class="desc">${item.desc}</div>
+    <div class="system-actions"><button class="buy-btn" onclick="upgradeOriginLineage('${item.id}')" ${!unlocked || state.originCosmos.seeds < cost ? "disabled" : ""}>培育</button></div>
+  </div>`;
+}
+
+function renderOriginTraitGroup(unlocked) {
+  const canSelect = unlocked && state.originCosmos.level > 0;
+  const buttons = ORIGIN_TRAITS.map(item => {
+    const active = state.originCosmos.lockedTraits?.selected === item.id;
+    return `<button class="${active ? "ghost-btn" : "buy-btn"}" onclick="selectOriginTrait('${item.id}')" ${!canSelect ? "disabled" : ""}>${active ? "已锁定" : item.name}</button><div class="desc">${item.name}：${item.desc}</div>`;
+  }).join("");
+  return `<div class="system-item ${canSelect ? "" : "locked"}">
+    <div class="system-head"><span class="name">遗传特性</span><span class="count">${canSelect ? "选择一项" : "归源后解锁"}</span></div>
+    <div class="system-actions">${buttons}</div>
   </div>`;
 }
 
